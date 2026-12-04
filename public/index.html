@@ -62,6 +62,19 @@
           <div class="panel activity" id="activity"><div class="section-top"><h2>Letzte Aktivitäten</h2><span class="muted">Zuletzt</span></div><div id="activityRows"><div class="activity-item"><span class="activity-icon">✓</span><span>Monitoring-Dashboard bereit</span><span class="activity-time">Jetzt</span></div><div class="activity-item"><span class="activity-icon">⌁</span><span>Verbinde dein Dashboard für Live-Daten</span><span class="activity-time">Info</span></div></div></div>
           <div class="panel quick" id="settings"><div class="section-top"><h2>Discord verbinden</h2><span class="muted">Setup</span></div><p>Lade Snipz Monitor auf deinen Discord-Server ein und lege mit einem Slash-Command deinen Benachrichtigungskanal fest.</p><div class="quick-code">/alerts channel<br>/website add https://example.com<br>/website list</div><button class="btn" style="width:100%;margin-top:14px" id="inviteBtn2">Bot einladen ↗</button></div>
         </div>
+        <div class="panel security-panel" id="security">
+          <div class="section-top"><div><h2>Security & Auto-Moderation</h2><span class="muted">Schutzmodule zentral verwalten</span></div><span class="status" id="securityState"><i></i> Demo</span></div>
+          <div class="security-grid">
+            <label class="security-option"><span><strong>Anti-Spam</strong><small>Erkennt Nachrichten-Spam und kann kurzzeitig timeouten.</small></span><span class="switch"><input type="checkbox" data-setting="antiSpam" checked><span></span></span></label>
+            <label class="security-option"><span><strong>Anti-Link</strong><small>Entfernt Nachrichten mit HTTP-/HTTPS-Links.</small></span><span class="switch"><input type="checkbox" data-setting="antiLinks"><span></span></span></label>
+            <label class="security-option"><span><strong>Anti-Invite</strong><small>Filtert Discord-Server-Einladungslinks.</small></span><span class="switch"><input type="checkbox" data-setting="antiInvites" checked><span></span></span></label>
+            <label class="security-option"><span><strong>Anti-Caps</strong><small>Filtert Nachrichten mit sehr vielen Großbuchstaben.</small></span><span class="switch"><input type="checkbox" data-setting="antiCaps"><span></span></span></label>
+            <label class="security-option"><span><strong>Anti-Raid-Warnung</strong><small>Warnt bei vielen neuen Beitritten in kurzer Zeit.</small></span><span class="switch"><input type="checkbox" data-setting="antiRaid" checked><span></span></span></label>
+            <label class="security-option"><span><strong>Moderations-Logs</strong><small>Schreibt erkannte Aktionen in den Alert-Kanal.</small></span><span class="switch"><input type="checkbox" data-setting="logModeration" checked><span></span></span></label>
+          </div>
+          <div class="notice">Anti-Cheat: Mit <code>/cheat-report</code> können mögliche Vorfälle zur manuellen Prüfung gemeldet werden. Eine automatische Erkennung benötigt eine Integration mit dem jeweiligen Spiel oder Game-Server.</div>
+          <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" id="saveSecurity">Sicherheitseinstellungen speichern</button></div>
+        </div>
       </div>
     </section>
   </main>

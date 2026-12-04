@@ -18,6 +18,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "data", "sites.json");
 const ALERT_FILE = path.join(__dirname, "data", "alerts.json");
 const SETTINGS_FILE = path.join(__dirname, "data", "settings.json");
+const GUILD_SETTINGS_FILE = path.join(__dirname, "data", "guild-settings.json");
 const CHECK_INTERVAL = Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS || 60)) * 1000;
 
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
@@ -35,6 +36,16 @@ let sites = readJson(DATA_FILE, []);
 let alertChannels = readJson(ALERT_FILE, {});
 const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, antiCheatDiscord: true, logModeration: true };
 let settings = { ...defaultSettings, ...readJson(SETTINGS_FILE, {}) };
+let guildSettings = readJson(GUILD_SETTINGS_FILE, {});
+const sessions = new Map();
+const oauthStates = new Map();
+function getGuildSettings(guildId) { return { ...defaultSettings, ...(guildSettings[guildId] || {}) }; }
+function saveGuildSettings(guildId, value) { guildSettings[guildId] = { ...defaultSettings, ...value }; writeJson(GUILD_SETTINGS_FILE, guildSettings); }
+function parseCookies(req) { return Object.fromEntries(String(req.headers.cookie || "").split(";").map(v => v.trim().split("=")).filter(v => v.length === 2).map(([k,v]) => [k, decodeURIComponent(v)])); }
+function currentSession(req) { const id = parseCookies(req).snipz_session; return id ? sessions.get(id) : null; }
+function requireLogin(req, res, next) { const session = currentSession(req); if (!session) return res.status(401).json({ error: "Bitte zuerst mit Discord anmelden." }); req.session = session; next(); }
+function canManageGuild(guild) { try { const p = BigInt(guild.permissions || "0"); return (p & 0x20n) === 0x20n || (p & 0x8n) === 0x8n; } catch { return false; } }
+function requireGuildAccess(req, res, next) { const guildId = req.params.guildId; const guild = (req.session.guilds || []).find(g => g.id === guildId && canManageGuild(g)); if (!guild) return res.status(403).json({ error: "Du brauchst auf diesem Discord-Server die Berechtigung „Server verwalten“." }); req.guild = guild; next(); }
 const spamTracker = new Map();
 const cheatReportCooldown = new Map();
 function detectDiscordCheatContent(content) {
@@ -95,12 +106,58 @@ app.get("/api/invite", (_req, res) => {
   const params = new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, permissions, scope: "bot applications.commands" });
   res.json({ url: `https://discord.com/oauth2/authorize?${params}` });
 });
-app.get("/api/settings", requireDashboard, (_req, res) => res.json(settings));
-app.put("/api/settings", requireDashboard, (req, res) => {
-  const allowed = Object.keys(defaultSettings);
-  for (const key of allowed) if (typeof req.body[key] === "boolean") settings[key] = req.body[key];
-  saveSettings();
-  res.json(settings);
+app.get("/auth/discord", (req, res) => {
+  if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET || !process.env.DASHBOARD_SESSION_SECRET) return res.status(503).send("Discord OAuth benötigt DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET und DASHBOARD_SESSION_SECRET.");
+  const state = require("crypto").randomBytes(24).toString("hex");
+  oauthStates.set(state, Date.now());
+  const redirectUri = process.env.DISCORD_REDIRECT_URI || `${req.protocol}://${req.get("host")}/auth/callback`;
+  const params = new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state });
+  res.redirect(`https://discord.com/oauth2/authorize?${params}`);
+});
+app.get("/auth/callback", async (req, res) => {
+  const state = String(req.query.state || "");
+  if (!oauthStates.has(state) || Date.now() - oauthStates.get(state) > 600000) return res.status(400).send("OAuth-Status ungültig oder abgelaufen.");
+  oauthStates.delete(state);
+  try {
+    const redirectUri = process.env.DISCORD_REDIRECT_URI || `${req.protocol}://${req.get("host")}/auth/callback`;
+    const tokenResponse = await fetch("https://discord.com/api/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, client_secret: process.env.DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code: String(req.query.code || ""), redirect_uri: redirectUri }) });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok) throw new Error("Discord-Anmeldung fehlgeschlagen.");
+    const headers = { Authorization: `Bearer ${tokenData.access_token}` };
+    const [userResponse, guildResponse] = await Promise.all([fetch("https://discord.com/api/users/@me", { headers }), fetch("https://discord.com/api/users/@me/guilds", { headers })]);
+    if (!userResponse.ok || !guildResponse.ok) throw new Error("Discord-Kontodaten konnten nicht geladen werden.");
+    const user = await userResponse.json();
+    const guilds = (await guildResponse.json()).filter(canManageGuild);
+    const id = require("crypto").randomBytes(32).toString("hex");
+    sessions.set(id, { user, guilds, createdAt: Date.now() });
+    res.setHeader("Set-Cookie", `snipz_session=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);
+    res.redirect("/");
+  } catch (error) { res.status(401).send(error.message); }
+});
+app.post("/auth/logout", requireLogin, (req, res) => { const id = parseCookies(req).snipz_session; sessions.delete(id); res.setHeader("Set-Cookie", "snipz_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"); res.json({ ok: true }); });
+app.get("/api/me", requireLogin, (req, res) => res.json({ user: { id: req.session.user.id, username: req.session.user.username, avatar: req.session.user.avatar }, guilds: req.session.guilds.filter(canManageGuild).map(g => ({ id: g.id, name: g.name, icon: g.icon })) }));
+app.get("/api/guilds/:guildId/settings", requireLogin, requireGuildAccess, (req, res) => res.json(getGuildSettings(req.params.guildId)));
+app.put("/api/guilds/:guildId/settings", requireLogin, requireGuildAccess, (req, res) => {
+  const next = getGuildSettings(req.params.guildId);
+  for (const key of Object.keys(defaultSettings)) if (typeof req.body[key] === "boolean") next[key] = req.body[key];
+  saveGuildSettings(req.params.guildId, next);
+  res.json(next);
+});
+app.get("/api/guilds/:guildId/channels", requireLogin, requireGuildAccess, async (req, res) => {
+  if (!client || !client.isReady()) return res.json([]);
+  const guild = client.guilds.cache.get(req.params.guildId);
+  if (!guild) return res.json([]);
+  const channels = await guild.channels.fetch();
+  res.json([...channels.values()].filter(c => c && c.isTextBased() && c.guild).map(c => ({ id: c.id, name: c.name, type: c.type })));
+});
+app.put("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, async (req, res) => {
+  const channelId = String(req.body.channelId || "");
+  const guild = client?.guilds.cache.get(req.params.guildId);
+  const channel = guild ? await guild.channels.fetch(channelId).catch(() => null) : null;
+  if (!channel || !channel.isTextBased()) return res.status(400).json({ error: "Bitte einen gültigen Textkanal dieses Servers auswählen." });
+  alertChannels[req.params.guildId] = channelId;
+  writeJson(ALERT_FILE, alertChannels);
+  res.json({ channelId });
 });
 app.get("/api/sites", requireDashboard, (_req, res) => res.json(sites.map(publicSite)));
 app.post("/api/sites", requireDashboard, async (req, res) => {
@@ -186,7 +243,7 @@ async function startBot() {
   client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers] });
   client.once("ready", () => console.log(`Discord-Bot online: ${client.user.tag}`));
   client.on("guildMemberAdd", async member => {
-    if (!settings.antiRaid) return;
+    if (!getGuildSettings(member.guild.id).antiRaid) return;
     const key = member.guild.id;
     const now = Date.now();
     const joins = (spamTracker.get("joins:" + key) || []).filter(t => now - t < 15000);

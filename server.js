@@ -110,7 +110,7 @@ function requireDashboard(req, res, next) {
   if (req.get("authorization") !== `Bearer ${token}`) return res.status(401).json({ error: "Dashboard-Token ist nicht korrekt." });
   next();
 }
-app.get("/api/health", (_req, res) => res.json({ ok: true, botReady: Boolean(client && client.isReady()), monitoring: true }));
+app.get("/api/health", (_req, res) => res.json({ ok: true, botReady: Boolean(client && client.isReady()), monitoring: true, oauthConfigured: Boolean(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET), clientIdConfigured: Boolean(process.env.DISCORD_CLIENT_ID), clientSecretConfigured: Boolean(process.env.DISCORD_CLIENT_SECRET), botTokenConfigured: Boolean(process.env.DISCORD_TOKEN), redirectUriConfigured: Boolean(process.env.DISCORD_REDIRECT_URI) }));
 app.get("/api/invite", (_req, res) => {
   if (!process.env.DISCORD_CLIENT_ID) return res.json({ url: null });
   const permissions = String(1024 + 2048 + 8192 + 16384 + 65536 + 1099511627776);
@@ -118,7 +118,7 @@ app.get("/api/invite", (_req, res) => {
   res.json({ url: `https://discord.com/oauth2/authorize?${params}` });
 });
 app.get("/auth/discord", (req, res) => {
-  if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET) return res.status(503).send("Discord OAuth benötigt DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET.");
+  if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET) return res.status(503).send("Die Discord-Anmeldung ist noch nicht fertig eingerichtet. Bitte trage DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET in Render → Environment ein. Das Secret niemals öffentlich teilen.");
   const state = require("crypto").randomBytes(24).toString("hex");
   oauthStates.set(state, Date.now());
   res.setHeader("Set-Cookie", `snipz_oauth_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);

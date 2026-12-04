@@ -138,7 +138,12 @@ const commands = [
     .addSubcommand(s => s.setName("list").setDescription("Alle überwachten Websites anzeigen"))
     .addSubcommand(s => s.setName("remove").setDescription("Website aus der Überwachung entfernen").addStringOption(o => o.setName("id").setDescription("Website-ID").setRequired(true))),
   new SlashCommandBuilder().setName("alerts").setDescription("Konfiguriere Statusmeldungen.")
-    .addSubcommand(s => s.setName("channel").setDescription("Diesen Kanal für Statusmeldungen verwenden"))
+    .addSubcommand(s => s.setName("channel").setDescription("Diesen Kanal für Statusmeldungen verwenden")),
+  new SlashCommandBuilder().setName("security").setDescription("Zeigt den aktuellen Schutzstatus."),
+  new SlashCommandBuilder().setName("cheat-report").setDescription("Meldet einen möglichen Cheat-Vorfall zur manuellen Prüfung.")
+    .addStringOption(o => o.setName("spieler").setDescription("Spielername oder Discord-Name").setRequired(true))
+    .addStringOption(o => o.setName("spiel").setDescription("Name des Spiels").setRequired(true))
+    .addStringOption(o => o.setName("hinweis").setDescription("Kurze sachliche Beschreibung").setRequired(true))
 ].map(command => command.toJSON());
 
 async function startBot() {
@@ -199,7 +204,21 @@ async function startBot() {
         return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
       }
       if (interaction.commandName === "help") {
-        return interaction.reply({ content: "**Snipz Monitor – Befehle**\n`/ping` – Bot-Latenz\n`/website add` – Website überwachen\n`/website list` – Websites anzeigen\n`/website remove` – Website entfernen\n`/alerts channel` – Benachrichtigungskanal setzen", ephemeral: true });
+        return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – möglichen Vorfall melden", ephemeral: true });
+      }
+      if (interaction.commandName === "security") {
+        const lines = Object.entries(settings).map(([key, value]) => `• ${key}: ${value ? "AN" : "AUS"}`);
+        return interaction.reply({ content: "**Snipz Security**\n" + lines.join("\n"), ephemeral: true });
+      }
+      if (interaction.commandName === "cheat-report") {
+        const player = interaction.options.getString("spieler", true);
+        const game = interaction.options.getString("spiel", true);
+        const details = interaction.options.getString("hinweis", true);
+        const channelId = getLogChannel(interaction.guildId);
+        const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+        if (!channel || !channel.isTextBased()) return interaction.reply({ content: "Bitte zuerst mit /alerts channel einen Prüfkanal festlegen.", ephemeral: true });
+        await channel.send({ embeds: [new EmbedBuilder().setColor(0xf2c56b).setTitle("Möglicher Cheat-Vorfall – manuelle Prüfung").addFields({ name: "Spieler", value: player }, { name: "Spiel", value: game }, { name: "Hinweis", value: details }).setFooter({ text: "Meldung ist kein Beweis; bitte manuell prüfen." }).setTimestamp()] });
+        return interaction.reply({ content: "Meldung wurde zur manuellen Prüfung weitergeleitet.", ephemeral: true });
       }
       if (interaction.commandName === "alerts") {
         if (!interaction.memberPermissions?.has("ManageGuild")) return interaction.reply({ content: "Dafür brauchst du die Berechtigung „Server verwalten“.", ephemeral: true });

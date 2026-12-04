@@ -54,3 +54,10 @@ The bot uses message content and member join events. In the Discord Developer Po
 Use `/alerts channel` to choose the channel for alerts and moderation logs. `/security` displays the current protection settings. `/cheat-report` sends a possible game-cheating report to the review channel; it does not automatically detect or prove cheating. Automatic game anti-cheat requires a supported game/server integration and should not be claimed without one.
 
 For a production multi-server setup, move settings and alert-channel configuration to a database and scope each configuration by Discord guild ID. The current starter keeps security switches global to this bot instance.
+
+
+### Discord Anti-Cheat content monitoring
+
+The Security dashboard has an `antiCheatDiscord` switch. When enabled, the bot checks message text for a small set of explicit cheat-promotion and token-grabber scam patterns. Matches are sent to the configured review channel as an alert; messages are not automatically deleted and users are not automatically punished by this module. The check is heuristic and can produce false positives or miss content. Moderators should review reports before taking action.
+
+This is Discord-server content moderation, not game-process anti-cheat: it cannot inspect running games, detect injected cheats, or verify whether a player is cheating in a game. The existing `/cheat-report` command remains a manual report workflow.

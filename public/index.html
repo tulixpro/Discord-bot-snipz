@@ -36,6 +36,45 @@
     .btn{border-radius:11px;transition:transform .18s,filter .18s}.input{background:#0a101d;border-color:#ffffff18;border-radius:11px;padding:13px}
     .security-option{border-radius:13px;border-color:#ffffff12}.security-option:hover{border-color:#8b7cff66;background:#11182a}
     @media(max-width:600px){.hero h1{letter-spacing:-1.8px}.security-grid{grid-template-columns:1fr!important}}
+
+    /* Motion layer: subtle ambient glow, entrance, and responsive interactions */
+    body{background-size:140% 140%;animation:ambientDrift 24s ease-in-out infinite alternate}
+    @keyframes ambientDrift{from{background-position:0% 0%}to{background-position:100% 35%}}
+    .logo{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+    .logo:after{content:"";position:absolute;inset:-60% auto -60% -55%;width:45%;background:linear-gradient(90deg,transparent,#ffffff88,transparent);transform:rotate(25deg);animation:logoShine 5s ease-in-out infinite}
+    @keyframes logoShine{0%,55%{left:-60%}85%,100%{left:130%}}
+    .brand:hover .logo{transform:rotate(-8deg) scale(1.07);box-shadow:0 10px 38px #7766ff77}
+    .hero h1{animation:riseIn .75s cubic-bezier(.2,.8,.2,1) both}
+    .hero p,.hero .eyebrow,.hero-actions{animation:riseIn .8s .12s cubic-bezier(.2,.8,.2,1) both}
+    .sidebar,.stat,.sites,.bottom-grid>.panel,.security-panel{animation:riseIn .65s cubic-bezier(.2,.8,.2,1) both}
+    .stats .stat:nth-child(2){animation-delay:.06s}.stats .stat:nth-child(3){animation-delay:.12s}.stats .stat:nth-child(4){animation-delay:.18s}
+    @keyframes riseIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    .panel{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+    .panel:hover{border-color:#8b7cff35;box-shadow:0 20px 60px #0004,0 0 24px #8b7cff0b}
+    .side-link{position:relative;overflow:hidden}
+    .side-link:after{content:"";position:absolute;left:0;top:20%;bottom:20%;width:2px;background:var(--purple);transform:scaleY(0);transition:transform .2s}
+    .side-link:hover:after,.side-link.active:after{transform:scaleY(1)}
+    .btn{position:relative;overflow:hidden;isolation:isolate}
+    .btn:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff25 48%,transparent 70%);transform:translateX(-130%);transition:transform .55s;z-index:-1}
+    .btn:hover:after{transform:translateX(130%)}
+    .btn:active{transform:translateY(1px) scale(.98)}
+    .status i,.dot{animation:statusPulse 2.2s ease-in-out infinite}
+    @keyframes statusPulse{0%,100%{box-shadow:0 0 0 0 currentColor;opacity:1}50%{box-shadow:0 0 0 5px transparent;opacity:.72}}
+    .site-row:not(.head){animation:rowIn .35s ease both}
+    @keyframes rowIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+    .security-option{transition:transform .2s ease,border-color .2s ease,background .2s ease}
+    .security-option:hover{transform:translateY(-2px)}
+    .switch span,.switch span:before{transition:background .22s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+    .modal-backdrop.show{animation:fadeIn .18s ease both}
+    .modal-backdrop.show .modal{animation:modalIn .28s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .toast.show{animation:toastIn .25s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    html{scroll-behavior:smooth}
+    @media(prefers-reduced-motion:reduce){
+      *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+    }
   </style>
 </head>
 <body>

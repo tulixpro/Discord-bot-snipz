@@ -33,9 +33,41 @@ function writeJson(file, value) {
 }
 let sites = readJson(DATA_FILE, []);
 let alertChannels = readJson(ALERT_FILE, {});
-const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, logModeration: true };
+const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, antiCheatDiscord: true, logModeration: true };
 let settings = { ...defaultSettings, ...readJson(SETTINGS_FILE, {}) };
 const spamTracker = new Map();
+const cheatReportCooldown = new Map();
+function detectDiscordCheatContent(content) {
+  const text = String(content || "").toLowerCase();
+  const patterns = [
+    /\\b(aimbot|wallhack|triggerbot|esp cheat|cheat menu)\\b.{0,50}\\b(download|free|undetected|buy|verkauf|kaufen)\\b/,
+    /\\b(free nitro generator|nitro generator|token grabber|discord token logger)\\b/,
+    /\\b(cheat|hack|mod menu)\\b.{0,45}\\b(discord\\.gg|discord\\.com\\/invite)\\b/,
+    /\\b(undetected|bypass)\\b.{0,40}\\b(cheat|hack|aimbot|wallhack)\\b/
+  ];
+  return patterns.some(pattern => pattern.test(text));
+}
+async function reportDiscordCheatMessage(message) {
+  const now = Date.now();
+  const key = message.guild.id + ":" + message.author.id;
+  if (now - (cheatReportCooldown.get(key) || 0) < 300000) return;
+  cheatReportCooldown.set(key, now);
+  const channelId = getLogChannel(message.guild.id);
+  const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+  if (!channel || !channel.isTextBased()) return;
+  const excerpt = (message.content || "[Nachricht ohne Text]").slice(0, 700);
+  const embed = new EmbedBuilder()
+    .setColor(0xf2c56b)
+    .setTitle("Discord Anti-Cheat: Verdächtiger Inhalt")
+    .setDescription("Eine Nachricht wurde zur manuellen Prüfung markiert. Es wurde keine automatische Strafe verhängt.")
+    .addFields(
+      { name: "Mitglied", value: `${message.author.tag} (${message.author.id})` },
+      { name: "Kanal", value: `${message.channel}` },
+      { name: "Erkannter Inhalt", value: excerpt }
+    )
+    .setTimestamp();
+  await channel.send({ embeds: [embed] }).catch(() => {});
+}
 function saveSettings() { writeJson(SETTINGS_FILE, settings); }
 function getLogChannel(guildId) { return alertChannels[guildId]; }
 
@@ -183,6 +215,9 @@ async function startBot() {
     }
     if (!reason && settings.antiInvites && /discord(?:\.gg|\.com\/invite)\/[\w-]+/i.test(content)) reason = "Discord-Einladung";
     if (!reason && settings.antiLinks && /https?:\/\//i.test(content)) reason = "Link";
+    if (!reason && settings.antiCheatDiscord && detectDiscordCheatContent(content)) {
+      await reportDiscordCheatMessage(message);
+    }
     if (!reason && settings.antiCaps && content.length >= 12) {
       const letters = content.replace(/[^a-zA-ZäöüÄÖÜß]/g, "");
       if (letters.length >= 10 && letters === letters.toUpperCase()) reason = "CAPS";
@@ -207,7 +242,7 @@ async function startBot() {
         return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – möglichen Vorfall melden", ephemeral: true });
       }
       if (interaction.commandName === "security") {
-        const lines = Object.entries(settings).map(([key, value]) => `• ${key}: ${value ? "AN" : "AUS"}`);
+        const labels = { antiSpam: "Anti-Spam", antiLinks: "Anti-Link", antiInvites: "Anti-Invite", antiCaps: "Anti-Caps", antiRaid: "Anti-Raid", antiCheatDiscord: "Discord Anti-Cheat", logModeration: "Moderations-Logs" };\n        const lines = Object.entries(settings).map(([key, value]) => `• ${labels[key] || key}: ${value ? "AN" : "AUS"}`);
         return interaction.reply({ content: "**Snipz Security**\n" + lines.join("\n"), ephemeral: true });
       }
       if (interaction.commandName === "cheat-report") {

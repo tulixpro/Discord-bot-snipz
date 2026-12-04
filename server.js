@@ -33,7 +33,7 @@ function writeJson(file, value) {
 }
 let sites = readJson(DATA_FILE, []);
 let alertChannels = readJson(ALERT_FILE, {});
-const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, antiCheatDiscord: true, logModeration: true };
+const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, antiCheatDiscord: true, logModeration: true, spamLimit: 6, spamWindowSeconds: 5, spamTimeoutSeconds: 60, raidJoinLimit: 6, raidWindowSeconds: 15 };
 let guildSettings = readJson(GUILD_SETTINGS_FILE, {});
 const sessions = new Map();
 const oauthStates = new Map();
@@ -138,7 +138,7 @@ app.get("/api/me", requireLogin, (req, res) => res.json({ user: { id: req.sessio
 app.get("/api/guilds/:guildId/settings", requireLogin, requireGuildAccess, (req, res) => res.json(getGuildSettings(req.params.guildId)));
 app.put("/api/guilds/:guildId/settings", requireLogin, requireGuildAccess, (req, res) => {
   const next = getGuildSettings(req.params.guildId);
-  for (const key of Object.keys(defaultSettings)) if (typeof req.body[key] === "boolean") next[key] = req.body[key];
+  for (const key of Object.keys(defaultSettings)) { if (typeof defaultSettings[key] === "boolean" && typeof req.body[key] === "boolean") next[key] = req.body[key]; else if (typeof defaultSettings[key] === "number" && Number.isFinite(Number(req.body[key]))) next[key] = Math.max(1, Math.min(3600, Number(req.body[key]))); }
   saveGuildSettings(req.params.guildId, next);
   res.json(next);
 });
@@ -246,10 +246,11 @@ async function startBot() {
     if (!getGuildSettings(member.guild.id).antiRaid) return;
     const key = member.guild.id;
     const now = Date.now();
-    const joins = (spamTracker.get("joins:" + key) || []).filter(t => now - t < 15000);
+    const cfg = getGuildSettings(key);
+    const joins = (spamTracker.get("joins:" + key) || []).filter(t => now - t < cfg.raidWindowSeconds * 1000);
     joins.push(now);
     spamTracker.set("joins:" + key, joins);
-    if (joins.length >= 6) {
+    if (joins.length >= cfg.raidJoinLimit) {
       const channelId = getLogChannel(key);
       const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
       if (channel && channel.isTextBased()) {
@@ -266,10 +267,10 @@ async function startBot() {
     if (settings.antiSpam) {
       const key = message.guild.id + ":" + message.author.id;
       const now = Date.now();
-      const recent = (spamTracker.get(key) || []).filter(t => now - t < 5000);
+      const recent = (spamTracker.get(key) || []).filter(t => now - t < settings.spamWindowSeconds * 1000);
       recent.push(now);
       spamTracker.set(key, recent);
-      if (recent.length >= 6) reason = "Spam";
+      if (recent.length >= settings.spamLimit) reason = "Spam";
     }
     if (!reason && settings.antiInvites && /discord(?:\.gg|\.com\/invite)\/[\w-]+/i.test(content)) reason = "Discord-Einladung";
     if (!reason && settings.antiLinks && /https?:\/\//i.test(content)) reason = "Link";
@@ -283,7 +284,7 @@ async function startBot() {
     if (!reason) return;
     if (member.permissions.has("ManageMessages")) return;
     await message.delete().catch(() => {});
-    if (reason === "Spam" && member.moderatable) await member.timeout(60 * 1000, "Snipz Auto-Moderation: Spam").catch(() => {});
+    if (reason === "Spam" && member.moderatable) await member.timeout(settings.spamTimeoutSeconds * 1000, "Snipz Auto-Moderation: Spam").catch(() => {});
     if (settings.logModeration) {
       const channelId = getLogChannel(message.guild.id);
       const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
@@ -302,7 +303,7 @@ async function startBot() {
       if (interaction.commandName === "security") {
         const cfg = getGuildSettings(interaction.guildId);
         const labels = { antiSpam: "Anti-Spam", antiLinks: "Anti-Link", antiInvites: "Anti-Invite", antiCaps: "Anti-Caps", antiRaid: "Anti-Raid", antiCheatDiscord: "Discord Anti-Cheat", logModeration: "Moderations-Logs" };
-        const lines = Object.entries(cfg).map(([key, value]) => `• ${labels[key] || key}: ${value ? "AN" : "AUS"}`);
+        const lines = Object.entries(cfg).map(([key, value]) => `• ${labels[key] || key}: ${typeof value === "boolean" ? (value ? "AN" : "AUS") : value}`);
         return interaction.reply({ content: "**Snipz Security**\n" + lines.join("\n"), ephemeral: true });
       }
       if (interaction.commandName === "cheat-report") {

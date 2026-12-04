@@ -110,14 +110,16 @@ app.get("/auth/discord", (req, res) => {
   if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET || !process.env.DASHBOARD_SESSION_SECRET) return res.status(503).send("Discord OAuth benötigt DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET und DASHBOARD_SESSION_SECRET.");
   const state = require("crypto").randomBytes(24).toString("hex");
   oauthStates.set(state, Date.now());
+  res.setHeader("Set-Cookie", `snipz_oauth_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);
   const redirectUri = process.env.DISCORD_REDIRECT_URI || `${req.protocol}://${req.get("host")}/auth/callback`;
   const params = new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state });
   res.redirect(`https://discord.com/oauth2/authorize?${params}`);
 });
 app.get("/auth/callback", async (req, res) => {
   const state = String(req.query.state || "");
-  if (!oauthStates.has(state) || Date.now() - oauthStates.get(state) > 600000) return res.status(400).send("OAuth-Status ungültig oder abgelaufen.");
+  if (!oauthStates.has(state) || Date.now() - oauthStates.get(state) > 600000 || parseCookies(req).snipz_oauth_state !== state) return res.status(400).send("OAuth-Status ungültig oder abgelaufen.");
   oauthStates.delete(state);
+  res.setHeader("Set-Cookie", "snipz_oauth_state=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
   try {
     const redirectUri = process.env.DISCORD_REDIRECT_URI || `${req.protocol}://${req.get("host")}/auth/callback`;
     const tokenResponse = await fetch("https://discord.com/api/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, client_secret: process.env.DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code: String(req.query.code || ""), redirect_uri: redirectUri }) });

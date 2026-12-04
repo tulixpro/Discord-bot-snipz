@@ -45,15 +45,15 @@ Deploy as a Node web service on a host that supports a continuously running proc
 - Do not commit real Discord tokens or dashboard credentials.
 
 
-## Security and moderation
+## Dashboard login and server configuration
 
-The dashboard includes global switches for Anti-Spam, Anti-Link, Anti-Invite, Anti-Caps, Anti-Raid alerts, and moderation logs. Settings are stored in `data/settings.json` and apply to every guild connected to this bot instance.
+Sign in with Discord from the Security panel. The dashboard requests the `identify` and `guilds` OAuth scopes and only lists servers where your account has **Manage Server** (or Administrator) permission. Choose a server to load its settings and text channels. Security switches and the alert/moderation channel are stored separately by Discord guild ID in `data/guild-settings.json` and `data/alerts.json`; changing one server does not change another.
 
-The bot uses message content and member join events. In the Discord Developer Portal, enable the **Message Content Intent** and **Server Members Intent** under Bot -> Privileged Gateway Intents. The bot needs the permissions requested by its invite link, including Manage Messages and Moderate Members for the configured moderation actions.
+Configure the OAuth2 redirect URL in the Discord Developer Portal to exactly match `DISCORD_REDIRECT_URI` (for example, `https://your-domain.example/auth/callback`). The bot must also be invited to the server for channel selection and moderation to work. Enable **Message Content Intent** and **Server Members Intent** under Bot -> Privileged Gateway Intents. The bot needs Manage Messages and Moderate Members permissions for the respective automatic moderation actions.
 
-Use `/alerts channel` to choose the channel for alerts and moderation logs. `/security` displays the current protection settings. `/cheat-report` sends a possible game-cheating report to the review channel; it does not automatically detect or prove cheating. Automatic game anti-cheat requires a supported game/server integration and should not be claimed without one.
+The website-monitoring endpoints still use the separate `DASHBOARD_TOKEN`. Website targets are currently shared by this bot instance; the Discord security settings and alert channels are guild-specific. Use persistent storage for `data/` in production. OAuth sessions are held in memory and will require users to sign in again after a restart.
 
-For a production multi-server setup, move settings and alert-channel configuration to a database and scope each configuration by Discord guild ID. The current starter keeps security switches global to this bot instance.
+`/security` displays the current server's protection settings. `/cheat-report` sends a possible game-cheating report to the review channel; it does not automatically detect or prove cheating. Automatic game anti-cheat requires a supported game/server integration and should not be claimed without one.
 
 
 ### Discord Anti-Cheat content monitoring

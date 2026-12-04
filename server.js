@@ -19,7 +19,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "data", "sites.json");
 const ALERT_FILE = path.join(__dirname, "data", "alerts.json");
 const GUILD_SETTINGS_FILE = path.join(__dirname, "data", "guild-settings.json");
-const CHECK_INTERVAL = Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS || 60)) * 1000;
+const CHECK_INTERVAL = Math.min(3600, Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS || 60))) * 1000;
 
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 app.use(express.json({ limit: "32kb" }));
@@ -152,16 +152,33 @@ app.get("/api/me", requireLogin, (req, res) => res.json({ user: { id: req.sessio
 app.get("/api/guilds/:guildId/settings", requireLogin, requireGuildAccess, (req, res) => res.json(getGuildSettings(req.params.guildId)));
 app.put("/api/guilds/:guildId/settings", requireLogin, requireGuildAccess, (req, res) => {
   const next = getGuildSettings(req.params.guildId);
-  for (const key of Object.keys(defaultSettings)) { if (typeof defaultSettings[key] === "boolean" && typeof req.body[key] === "boolean") next[key] = req.body[key]; else if (typeof defaultSettings[key] === "number" && Number.isFinite(Number(req.body[key]))) next[key] = Math.max(1, Math.min(3600, Number(req.body[key]))); }
+  const ranges = {
+    spamLimit: [2, 30], spamWindowSeconds: [1, 60],
+    spamTimeoutSeconds: [1, 3600], raidJoinLimit: [2, 50],
+    raidWindowSeconds: [1, 120]
+  };
+  for (const key of Object.keys(defaultSettings)) {
+    if (typeof defaultSettings[key] === "boolean" && typeof req.body[key] === "boolean") {
+      next[key] = req.body[key];
+    } else if (ranges[key] && req.body[key] !== "" && req.body[key] !== null && req.body[key] !== undefined) {
+      const value = Number(req.body[key]);
+      if (Number.isFinite(value)) next[key] = Math.round(Math.max(ranges[key][0], Math.min(ranges[key][1], value)));
+    }
+  }
   saveGuildSettings(req.params.guildId, next);
   res.json(next);
 });
 app.get("/api/guilds/:guildId/channels", requireLogin, requireGuildAccess, async (req, res) => {
-  if (!client || !client.isReady()) return res.json([]);
-  const guild = client.guilds.cache.get(req.params.guildId);
-  if (!guild) return res.json([]);
-  const channels = await guild.channels.fetch();
-  res.json([...channels.values()].filter(c => c && c.isTextBased() && c.guild).map(c => ({ id: c.id, name: c.name, type: c.type })));
+  try {
+    if (!client || !client.isReady()) return res.json([]);
+    const guild = client.guilds.cache.get(req.params.guildId);
+    if (!guild) return res.json([]);
+    const channels = await guild.channels.fetch();
+    return res.json([...channels.values()].filter(c => c && c.isTextBased() && c.guild).map(c => ({ id: c.id, name: c.name, type: c.type })));
+  } catch (error) {
+    console.error("Discord-Kanäle konnten nicht geladen werden:", error.message);
+    return res.status(502).json({ error: "Discord-Kanäle konnten gerade nicht geladen werden. Bitte erneut versuchen." });
+  }
 });
 app.get("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, (req, res) => res.json({ channelId: alertChannels[req.params.guildId] || "" }));
 app.put("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, async (req, res) => {
@@ -252,9 +269,19 @@ async function checkSite(site, announce = false) {
   return site;
 }
 async function checkAll() {
-  for (const site of sites) await checkSite(site);
+  for (const site of [...sites]) {
+    if (sites.some(current => current.id === site.id)) await checkSite(site);
+  }
 }
-setInterval(() => checkAll().catch(console.error), CHECK_INTERVAL);
+let monitoringRunActive = false;
+const monitoringTimer = setInterval(async () => {
+  if (monitoringRunActive) return;
+  monitoringRunActive = true;
+  try { await checkAll(); }
+  catch (error) { console.error("Monitoring-Durchlauf fehlgeschlagen:", error); }
+  finally { monitoringRunActive = false; }
+}, CHECK_INTERVAL);
+monitoringTimer.unref?.();
 
 const commands = [
   new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Latenz des Bots."),

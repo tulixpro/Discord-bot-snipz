@@ -23,6 +23,18 @@ const CHECK_INTERVAL = Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS ||
 
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 app.use(express.json({ limit: "32kb" }));
+// Only the login screen and OAuth handshake are public.
+app.get("/login", (req, res) => {
+  if (currentSession(req)) return res.redirect("/");
+  res.sendFile(path.join(__dirname, "public", "login.html"));
+});
+app.use((req, res, next) => {
+  if (req.path === "/login" || req.path.startsWith("/auth/") ||
+      req.path === "/api/health" || req.path === "/api/invite" ||
+      req.path.startsWith("/api/")) return next();
+  if (!currentSession(req)) return res.redirect("/login");
+  next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 function readJson(file, fallback) {

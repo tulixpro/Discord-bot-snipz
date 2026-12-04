@@ -42,7 +42,7 @@
   <header class="shell">
     <a class="brand" href="#"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7Z"/></svg></span>snipz<span style="color:#988bff">.</span>monitor</a>
     <nav><a href="#dashboard">Dashboard</a><a href="#features">Features</a><a href="https://github.com/tulixpro/Discord-bot-snipz">GitHub</a></nav>
-    <div class="header-right"><span class="pill"><i class="dot"></i> Monitoring system</span><button class="btn" id="inviteBtn">Bot einladen ↗</button></div>
+    <div class="header-right"><span class="pill"><i class="dot"></i> Monitoring system</span><span class="pill" id="userBadge">Discord verbunden</span><button class="btn secondary" id="logoutBtn">Abmelden</button><button class="btn" id="inviteBtn">Bot einladen ↗</button></div>
   </header>
   <main class="shell">
     <section class="hero">
@@ -127,6 +127,6 @@
   async function removeSite(id){if(!confirm("Website wirklich aus der Überwachung entfernen?"))return;if(selectedGuild){try{await guildApi("/api/guilds/"+selectedGuild+"/sites/"+id,{method:"DELETE"});await loadSecurity()}catch(e){toast(e.message)}}else{sites=sites.filter(s=>s.id!==id);render()}}
   async function invite(){try{const data=await fetch("/api/invite").then(r=>r.json());if(data.url)window.open(data.url,"_blank","noopener");else toast("DISCORD_CLIENT_ID muss zuerst eingerichtet werden.")}catch{toast("Bot-Einladung ist noch nicht konfiguriert.")}}
   $("inviteBtn").onclick=invite;$("inviteBtn2").onclick=invite;
-  render();loadDiscord();
+  $("logoutBtn").onclick=async()=>{try{await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});}finally{window.location.href="/login";}};\n  render();loadDiscord().then(async()=>{try{const me=await guildApi("/api/me");$("userBadge").textContent=me.user.username+" · Discord";}catch{window.location.href="/login";}});
 </script>
 </body></html>

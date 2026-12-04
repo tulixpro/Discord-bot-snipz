@@ -105,7 +105,7 @@ app.get("/api/invite", (_req, res) => {
   res.json({ url: `https://discord.com/oauth2/authorize?${params}` });
 });
 app.get("/auth/discord", (req, res) => {
-  if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET || !process.env.DASHBOARD_SESSION_SECRET) return res.status(503).send("Discord OAuth benötigt DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET und DASHBOARD_SESSION_SECRET.");
+  if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET) return res.status(503).send("Discord OAuth benötigt DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET.");
   const state = require("crypto").randomBytes(24).toString("hex");
   oauthStates.set(state, Date.now());
   res.setHeader("Set-Cookie", `snipz_oauth_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);

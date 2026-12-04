@@ -1,0 +1,185 @@
+require("dotenv").config();
+
+const express = require("express");
+const path = require("path");
+const fs = require("fs");
+const {
+  Client,
+  GatewayIntentBits,
+  REST,
+  Routes,
+  SlashCommandBuilder,
+  EmbedBuilder,
+  ChannelType
+} = require("discord.js");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, "data", "sites.json");
+const ALERT_FILE = path.join(__dirname, "data", "alerts.json");
+const CHECK_INTERVAL = Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS || 60)) * 1000;
+
+fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+app.use(express.json({ limit: "32kb" }));
+app.use(express.static(path.join(__dirname, "public")));
+
+function readJson(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch { return fallback; }
+}
+function writeJson(file, value) {
+  fs.writeFileSync(file, JSON.stringify(value, null, 2));
+}
+let sites = readJson(DATA_FILE, []);
+let alertChannels = readJson(ALERT_FILE, {});
+
+function cleanUrl(input) {
+  let parsed;
+  try { parsed = new URL(input); } catch { throw new Error("Bitte eine gültige URL eingeben."); }
+  if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Nur HTTP- und HTTPS-Adressen sind erlaubt.");
+  if (["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) throw new Error("Lokale Adressen können nicht überwacht werden.");
+  return parsed.toString();
+}
+function publicSite(site) {
+  const { id, url, status, responseTime, lastChecked, uptimeChecks, history } = site;
+  return { id, url, status, responseTime, lastChecked, uptimeChecks, history: (history || []).slice(-24) };
+}
+function requireDashboard(req, res, next) {
+  const token = process.env.DASHBOARD_TOKEN;
+  if (!token) return res.status(503).json({ error: "Dashboard ist noch nicht konfiguriert. Bitte DASHBOARD_TOKEN setzen." });
+  if (req.get("authorization") !== `Bearer ${token}`) return res.status(401).json({ error: "Dashboard-Token ist nicht korrekt." });
+  next();
+}
+app.get("/api/health", (_req, res) => res.json({ ok: true, botReady: Boolean(client && client.isReady()), monitoring: true }));
+app.get("/api/invite", (_req, res) => {
+  if (!process.env.DISCORD_CLIENT_ID) return res.json({ url: null });
+  const permissions = "274878221376";
+  const params = new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, permissions, scope: "bot applications.commands" });
+  res.json({ url: `https://discord.com/oauth2/authorize?${params}` });
+});
+app.get("/api/sites", requireDashboard, (_req, res) => res.json(sites.map(publicSite)));
+app.post("/api/sites", requireDashboard, async (req, res) => {
+  try {
+    const url = cleanUrl(String(req.body.url || "").trim());
+    if (sites.some(site => site.url === url)) return res.status(409).json({ error: "Diese Website wird bereits überwacht." });
+    const site = { id: require("crypto").randomUUID().slice(0, 8), url, status: "pending", responseTime: null, lastChecked: null, uptimeChecks: 0, history: [] };
+    sites.push(site);
+    writeJson(DATA_FILE, sites);
+    await checkSite(site, true);
+    res.status(201).json(publicSite(site));
+  } catch (error) { res.status(400).json({ error: error.message }); }
+});
+app.delete("/api/sites/:id", requireDashboard, (req, res) => {
+  const before = sites.length;
+  sites = sites.filter(site => site.id !== req.params.id);
+  if (sites.length === before) return res.status(404).json({ error: "Website nicht gefunden." });
+  writeJson(DATA_FILE, sites);
+  res.json({ ok: true });
+});
+
+let client = null;
+async function sendAlert(site, previous, current) {
+  if (!client || !client.isReady()) return;
+  for (const [guildId, channelId] of Object.entries(alertChannels)) {
+    try {
+      const channel = await client.channels.fetch(channelId);
+      if (!channel || !channel.isTextBased()) continue;
+      const isUp = current === "online";
+      const embed = new EmbedBuilder()
+        .setColor(isUp ? 0x22c55e : 0xef4444)
+        .setTitle(isUp ? "Website wieder erreichbar" : "Website nicht erreichbar")
+        .setDescription(`**Website:** ${site.url}\n**Status:** ${isUp ? "Online" : "Offline"}`)
+        .setTimestamp();
+      await channel.send({ embeds: [embed] });
+    } catch (error) { console.error("Alert konnte nicht gesendet werden:", error.message); }
+  }
+}
+async function checkSite(site, announce = false) {
+  const previous = site.status;
+  const started = Date.now();
+  let status = "offline";
+  try {
+    const response = await fetch(site.url, { method: "GET", signal: AbortSignal.timeout(10000), redirect: "follow" });
+    status = response.status < 500 ? "online" : "offline";
+    if (response.body) await response.body.cancel();
+  } catch { status = "offline"; }
+  site.responseTime = Date.now() - started;
+  site.status = status;
+  site.lastChecked = new Date().toISOString();
+  site.uptimeChecks = (site.uptimeChecks || 0) + 1;
+  site.history = [...(site.history || []), { time: site.lastChecked, status, responseTime: site.responseTime }].slice(-100);
+  writeJson(DATA_FILE, sites);
+  if ((announce || previous !== status) && previous !== "pending" && previous !== status) await sendAlert(site, previous, status);
+  return site;
+}
+async function checkAll() {
+  for (const site of sites) await checkSite(site);
+}
+setInterval(() => checkAll().catch(console.error), CHECK_INTERVAL);
+
+const commands = [
+  new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Latenz des Bots."),
+  new SlashCommandBuilder().setName("help").setDescription("Zeigt alle Snipz-Monitor-Befehle."),
+  new SlashCommandBuilder().setName("website").setDescription("Verwalte überwachte Websites.")
+    .addSubcommand(s => s.setName("add").setDescription("Website zur Überwachung hinzufügen").addStringOption(o => o.setName("url").setDescription("Vollständige URL").setRequired(true)))
+    .addSubcommand(s => s.setName("list").setDescription("Alle überwachten Websites anzeigen"))
+    .addSubcommand(s => s.setName("remove").setDescription("Website aus der Überwachung entfernen").addStringOption(o => o.setName("id").setDescription("Website-ID").setRequired(true))),
+  new SlashCommandBuilder().setName("alerts").setDescription("Konfiguriere Statusmeldungen.")
+    .addSubcommand(s => s.setName("channel").setDescription("Diesen Kanal für Statusmeldungen verwenden"))
+].map(command => command.toJSON());
+
+async function startBot() {
+  if (!process.env.DISCORD_TOKEN) {
+    console.log("DISCORD_TOKEN fehlt – Web-Dashboard startet ohne Discord-Bot.");
+    return;
+  }
+  client = new Client({ intents: [GatewayIntentBits.Guilds] });
+  client.once("ready", () => console.log(`Discord-Bot online: ${client.user.tag}`));
+  client.on("interactionCreate", async interaction => {
+    if (!interaction.isChatInputCommand()) return;
+    try {
+      if (interaction.commandName === "ping") {
+        return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
+      }
+      if (interaction.commandName === "help") {
+        return interaction.reply({ content: "**Snipz Monitor – Befehle**\n`/ping` – Bot-Latenz\n`/website add` – Website überwachen\n`/website list` – Websites anzeigen\n`/website remove` – Website entfernen\n`/alerts channel` – Benachrichtigungskanal setzen", ephemeral: true });
+      }
+      if (interaction.commandName === "alerts") {
+        if (!interaction.memberPermissions?.has("ManageGuild")) return interaction.reply({ content: "Dafür brauchst du die Berechtigung „Server verwalten“.", ephemeral: true });
+        alertChannels[interaction.guildId] = interaction.channelId;
+        writeJson(ALERT_FILE, alertChannels);
+        return interaction.reply({ content: "Statusmeldungen werden ab jetzt in diesem Kanal gesendet.", ephemeral: true });
+      }
+      if (interaction.commandName === "website") {
+        const sub = interaction.options.getSubcommand();
+        if (sub === "add") {
+          const url = cleanUrl(interaction.options.getString("url", true));
+          if (sites.some(site => site.url === url)) return interaction.reply({ content: "Diese Website wird bereits überwacht.", ephemeral: true });
+          const site = { id: require("crypto").randomUUID().slice(0, 8), url, status: "pending", responseTime: null, lastChecked: null, uptimeChecks: 0, history: [] };
+          sites.push(site); writeJson(DATA_FILE, sites); await checkSite(site);
+          return interaction.reply({ content: `Website hinzugefügt: **${url}** (ID: ${site.id})`, ephemeral: true });
+        }
+        if (sub === "list") {
+          const text = sites.length ? sites.map(s => `• ${s.status === "online" ? "🟢" : s.status === "offline" ? "🔴" : "⚪"} **${s.url}** – ${s.status} (${s.id})`).join("\n") : "Noch keine Websites eingetragen.";
+          return interaction.reply({ content: text.slice(0, 1900), ephemeral: true });
+        }
+        if (sub === "remove") {
+          const id = interaction.options.getString("id", true);
+          const count = sites.length; sites = sites.filter(s => s.id !== id); writeJson(DATA_FILE, sites);
+          return interaction.reply({ content: count === sites.length ? "ID nicht gefunden." : "Website wurde entfernt.", ephemeral: true });
+        }
+      }
+    } catch (error) {
+      const message = error.message || "Unbekannter Fehler";
+      if (interaction.deferred || interaction.replied) await interaction.followUp({ content: message, ephemeral: true });
+      else await interaction.reply({ content: message, ephemeral: true });
+    }
+  });
+  await client.login(process.env.DISCORD_TOKEN);
+  const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_TOKEN);
+  await rest.put(Routes.applicationCommands(process.env.DISCORD_CLIENT_ID), { body: commands });
+  console.log("Discord-Slash-Commands registriert.");
+}
+
+app.listen(PORT, () => console.log(`Snipz Monitor läuft auf Port ${PORT}`));
+startBot().catch(error => console.error("Discord-Bot konnte nicht starten:", error));

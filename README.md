@@ -1,0 +1,45 @@
+# Snipz Monitor
+
+A clean website-monitoring dashboard with a Discord bot for uptime alerts.
+
+## Features
+
+- Add and remove HTTP(S) monitoring targets from the dashboard.
+- Periodic availability checks and response-time tracking.
+- Discord alerts when a monitored website changes between online and offline.
+- Slash commands: `/ping`, `/help`, `/website add`, `/website list`, `/website remove`, `/alerts channel`.
+- Dashboard API protected with a bearer token.
+
+## Requirements
+
+- Node.js 20+
+- A Discord application and bot created in the Discord Developer Portal.
+
+## Run locally
+
+1. Copy `.env.example` to `.env`.
+2. Fill in `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, and a private `DASHBOARD_TOKEN`.
+3. Install dependencies: `npm install`.
+4. Start: `npm start`.
+5. Open `http://localhost:3000`.
+
+The dashboard can be previewed without Discord credentials, but real monitoring and Discord integration require the server to be running with the environment variables configured.
+
+## Discord setup
+
+1. Create a Discord application and add a Bot user in the Discord Developer Portal.
+2. Copy the bot token and application ID into `.env`.
+3. Enable the bot's ability to use application commands and invite it with the dashboard's **Bot einladen** button after setting the application ID.
+4. In your server, run `/alerts channel` in the channel where status notifications should appear.
+5. Add monitoring targets with `/website add` or from the dashboard.
+
+## Deployment
+
+Deploy as a Node web service on a host that supports a continuously running process. Set the environment variables from `.env.example` in the host's secret/environment settings. Attach persistent storage for the `data/` directory so monitored sites and alert-channel settings survive restarts.
+
+## Important notes
+
+- The dashboard API is protected by `DASHBOARD_TOKEN`; keep it private.
+- This starter stores monitoring targets and alert-channel configuration in local JSON files. Use persistent storage in production.
+- Checks use HTTP(S) requests from the server. Some sites may block automated requests; a failed check does not always mean the site is down for every visitor.
+- Do not commit real Discord tokens or dashboard credentials.

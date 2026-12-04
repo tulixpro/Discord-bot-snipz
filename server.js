@@ -164,6 +164,25 @@ app.put("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, async (
   writeJson(ALERT_FILE, alertChannels);
   res.json({ channelId });
 });
+app.get("/api/guilds/:guildId/sites", requireLogin, requireGuildAccess, (req, res) => res.json(sites.filter(site => site.guildId === req.params.guildId).map(publicSite)));
+app.post("/api/guilds/:guildId/sites", requireLogin, requireGuildAccess, async (req, res) => {
+  try {
+    const url = cleanUrl(String(req.body.url || "").trim());
+    if (sites.some(site => site.guildId === req.params.guildId && site.url === url)) return res.status(409).json({ error: "Diese Website wird auf diesem Server bereits überwacht." });
+    const site = { guildId: req.params.guildId, id: require("crypto").randomUUID().slice(0, 8), url, status: "pending", responseTime: null, lastChecked: null, uptimeChecks: 0, history: [] };
+    sites.push(site);
+    writeJson(DATA_FILE, sites);
+    await checkSite(site, true);
+    res.status(201).json(publicSite(site));
+  } catch (error) { res.status(400).json({ error: error.message }); }
+});
+app.delete("/api/guilds/:guildId/sites/:id", requireLogin, requireGuildAccess, (req, res) => {
+  const before = sites.length;
+  sites = sites.filter(site => !(site.guildId === req.params.guildId && site.id === req.params.id));
+  if (sites.length === before) return res.status(404).json({ error: "Website nicht gefunden." });
+  writeJson(DATA_FILE, sites);
+  res.json({ ok: true });
+});
 app.get("/api/sites", requireDashboard, (_req, res) => res.json(sites.map(publicSite)));
 app.post("/api/sites", requireDashboard, async (req, res) => {
   try {

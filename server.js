@@ -263,7 +263,6 @@ async function startBot() {
     const member = message.member;
     const settings = getGuildSettings(message.guild.id);
     let reason = "";
-    const settings = getGuildSettings(message.guild.id);
     if (settings.antiSpam) {
       const key = message.guild.id + ":" + message.author.id;
       const now = Date.now();
@@ -301,7 +300,9 @@ async function startBot() {
         return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – möglichen Vorfall melden", ephemeral: true });
       }
       if (interaction.commandName === "security") {
-        const labels = { antiSpam: "Anti-Spam", antiLinks: "Anti-Link", antiInvites: "Anti-Invite", antiCaps: "Anti-Caps", antiRaid: "Anti-Raid", antiCheatDiscord: "Discord Anti-Cheat", logModeration: "Moderations-Logs" };\n        const lines = Object.entries(settings).map(([key, value]) => `• ${labels[key] || key}: ${value ? "AN" : "AUS"}`);
+        const cfg = getGuildSettings(interaction.guildId);
+        const labels = { antiSpam: "Anti-Spam", antiLinks: "Anti-Link", antiInvites: "Anti-Invite", antiCaps: "Anti-Caps", antiRaid: "Anti-Raid", antiCheatDiscord: "Discord Anti-Cheat", logModeration: "Moderations-Logs" };
+        const lines = Object.entries(cfg).map(([key, value]) => `• ${labels[key] || key}: ${value ? "AN" : "AUS"}`);
         return interaction.reply({ content: "**Snipz Security**\n" + lines.join("\n"), ephemeral: true });
       }
       if (interaction.commandName === "cheat-report") {

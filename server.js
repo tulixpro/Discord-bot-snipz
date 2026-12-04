@@ -266,6 +266,20 @@ const commands = [
   new SlashCommandBuilder().setName("alerts").setDescription("Konfiguriere Statusmeldungen.")
     .addSubcommand(s => s.setName("channel").setDescription("Diesen Kanal für Statusmeldungen verwenden")),
   new SlashCommandBuilder().setName("security").setDescription("Zeigt den aktuellen Schutzstatus."),
+  new SlashCommandBuilder().setName("serverinfo").setDescription("Zeigt Informationen über diesen Server."),
+  new SlashCommandBuilder().setName("userinfo").setDescription("Zeigt Informationen über ein Mitglied.")
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied (optional)").setRequired(false)),
+  new SlashCommandBuilder().setName("clear").setDescription("Löscht bis zu 50 aktuelle Nachrichten.")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .addIntegerOption(o => o.setName("anzahl").setDescription("Anzahl der Nachrichten (1–50)").setMinValue(1).setMaxValue(50).setRequired(true)),
+  new SlashCommandBuilder().setName("timeout").setDescription("Schaltet ein Mitglied vorübergehend stumm.")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied").setRequired(true))
+    .addIntegerOption(o => o.setName("minuten").setDescription("Dauer in Minuten (1–40320)").setMinValue(1).setMaxValue(40320).setRequired(true))
+    .addStringOption(o => o.setName("grund").setDescription("Grund").setMaxLength(300).setRequired(false)),
+  new SlashCommandBuilder().setName("untimeout").setDescription("Hebt einen Timeout auf.")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied").setRequired(true)),
   new SlashCommandBuilder().setName("cheat-report").setDescription("Meldet einen möglichen Cheat-Vorfall zur manuellen Prüfung.")
     .addStringOption(o => o.setName("spieler").setDescription("Spielername oder Discord-Name").setMaxLength(100).setRequired(true))
     .addStringOption(o => o.setName("spiel").setDescription("Name des Spiels").setMaxLength(100).setRequired(true))
@@ -340,7 +354,58 @@ async function startBot() {
         return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
       }
       if (interaction.commandName === "help") {
-        return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/website add|list|remove` – Website-Monitoring (Server-eigen)\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – möglichen Vorfall melden", ephemeral: true });
+        return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/serverinfo`, `/userinfo` – Server- und Mitgliederinfos\n`/clear` – Nachrichten löschen\n`/timeout`, `/untimeout` – Timeout verwalten\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – Vorfall zur Prüfung melden", ephemeral: true });
+      }
+      if (interaction.commandName === "serverinfo") {
+        const guild = interaction.guild;
+        const owner = await guild.fetchOwner().catch(() => null);
+        const embed = new EmbedBuilder().setColor(0x8170ff).setTitle(guild.name)
+          .setThumbnail(guild.iconURL({ size: 256 }))
+          .addFields(
+            { name: "Mitglieder", value: String(guild.memberCount), inline: true },
+            { name: "Erstellt", value: "<t:" + Math.floor(guild.createdTimestamp / 1000) + ":D>", inline: true },
+            { name: "Besitzer", value: owner ? owner.user.tag : "Nicht verfügbar", inline: true },
+            { name: "Server-ID", value: guild.id }
+          ).setTimestamp();
+        return interaction.reply({ embeds: [embed], ephemeral: true });
+      }
+      if (interaction.commandName === "userinfo") {
+        const user = interaction.options.getUser("mitglied") || interaction.user;
+        const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+        const embed = new EmbedBuilder().setColor(0x8170ff).setTitle(user.tag)
+          .setThumbnail(user.displayAvatarURL({ size: 256 }))
+          .addFields(
+            { name: "Konto erstellt", value: "<t:" + Math.floor(user.createdTimestamp / 1000) + ":D>", inline: true },
+            { name: "Server beigetreten", value: member ? "<t:" + Math.floor(member.joinedTimestamp / 1000) + ":D>" : "Nicht auf diesem Server", inline: true },
+            { name: "User-ID", value: user.id }
+          ).setTimestamp();
+        return interaction.reply({ embeds: [embed], ephemeral: true });
+      }
+      if (interaction.commandName === "clear") {
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) return interaction.reply({ content: "Dafür brauchst du „Nachrichten verwalten“.", ephemeral: true });
+        const amount = interaction.options.getInteger("anzahl", true);
+        const deleted = await interaction.channel.bulkDelete(amount, true);
+        return interaction.reply({ content: deleted.size + " Nachrichten gelöscht. Ältere Nachrichten als 14 Tage überspringt Discord automatisch.", ephemeral: true });
+      }
+      if (interaction.commandName === "timeout") {
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) return interaction.reply({ content: "Dafür brauchst du „Mitglieder moderieren“.", ephemeral: true });
+        const user = interaction.options.getUser("mitglied", true);
+        const minutes = interaction.options.getInteger("minuten", true);
+        const reason = interaction.options.getString("grund") || "Kein Grund angegeben";
+        const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+        if (!member) return interaction.reply({ content: "Dieses Mitglied wurde auf dem Server nicht gefunden.", ephemeral: true });
+        if (!member.moderatable) return interaction.reply({ content: "Ich kann dieses Mitglied nicht moderieren. Prüfe meine Rolle und Berechtigungen.", ephemeral: true });
+        await member.timeout(minutes * 60000, "Durch " + interaction.user.tag + ": " + reason);
+        return interaction.reply({ content: "Timeout für " + user.tag + " gesetzt (" + minutes + " Minuten). Grund: " + reason, ephemeral: true });
+      }
+      if (interaction.commandName === "untimeout") {
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) return interaction.reply({ content: "Dafür brauchst du „Mitglieder moderieren“.", ephemeral: true });
+        const user = interaction.options.getUser("mitglied", true);
+        const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+        if (!member) return interaction.reply({ content: "Dieses Mitglied wurde auf dem Server nicht gefunden.", ephemeral: true });
+        if (!member.moderatable) return interaction.reply({ content: "Ich kann dieses Mitglied nicht moderieren. Prüfe meine Rolle und Berechtigungen.", ephemeral: true });
+        await member.timeout(null, "Timeout durch " + interaction.user.tag + " aufgehoben");
+        return interaction.reply({ content: "Timeout für " + user.tag + " aufgehoben.", ephemeral: true });
       }
       if (interaction.commandName === "security") {
         const cfg = getGuildSettings(interaction.guildId);

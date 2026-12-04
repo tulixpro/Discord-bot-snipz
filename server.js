@@ -53,7 +53,7 @@ function requireDashboard(req, res, next) {
 app.get("/api/health", (_req, res) => res.json({ ok: true, botReady: Boolean(client && client.isReady()), monitoring: true }));
 app.get("/api/invite", (_req, res) => {
   if (!process.env.DISCORD_CLIENT_ID) return res.json({ url: null });
-  const permissions = "274878221376";
+  const permissions = "84992";
   const params = new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, permissions, scope: "bot applications.commands" });
   res.json({ url: `https://discord.com/oauth2/authorize?${params}` });
 });

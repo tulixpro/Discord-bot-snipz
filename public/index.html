@@ -63,8 +63,8 @@
           <div class="panel quick" id="settings"><div class="section-top"><h2>Discord verbinden</h2><span class="muted">Setup</span></div><p>Lade Snipz Monitor auf deinen Discord-Server ein und lege mit einem Slash-Command deinen Benachrichtigungskanal fest.</p><div class="quick-code">/alerts channel<br>/website add https://example.com<br>/website list</div><button class="btn" style="width:100%;margin-top:14px" id="inviteBtn2">Bot einladen ↗</button></div>
         </div>
         <div class="panel security-panel" id="security">
-          <div class="section-top"><div><h2>Security & Auto-Moderation</h2><span class="muted">Schutzmodule zentral verwalten</span></div><span class="status" id="securityState"><i></i> Demo</span></div>
-          <div class="security-grid">
+          <div class="section-top"><div><h2>Security & Auto-Moderation</h2><span class="muted">Discord-Server auswählen und individuell konfigurieren</span></div><button class="btn secondary" id="discordLogin">Mit Discord anmelden</button><span class="status" id="securityState"><i></i> Nicht verbunden</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><label><span class="field">Discord-Server</span><select class="input" id="guildSelect"><option value="">Bitte anmelden</option></select></label><label><span class="field">Alarm- und Moderationskanal</span><select class="input" id="channelSelect"><option value="">Server auswählen</option></select></label></div><div class="security-grid">
             <label class="security-option"><span><strong>Anti-Spam</strong><small>Erkennt Nachrichten-Spam und kann kurzzeitig timeouten.</small></span><span class="switch"><input type="checkbox" data-setting="antiSpam" checked><span></span></span></label>
             <label class="security-option"><span><strong>Anti-Link</strong><small>Entfernt Nachrichten mit HTTP-/HTTPS-Links.</small></span><span class="switch"><input type="checkbox" data-setting="antiLinks"><span></span></span></label>
             <label class="security-option"><span><strong>Anti-Invite</strong><small>Filtert Discord-Server-Einladungslinks.</small></span><span class="switch"><input type="checkbox" data-setting="antiInvites" checked><span></span></span></label>
@@ -85,6 +85,8 @@
   const $ = id => document.getElementById(id);
   let token = localStorage.getItem("snipz-token") || "";
   let connected = false;
+  let guilds = [];
+  let selectedGuild = localStorage.getItem("snipz-guild") || "";
   let sites = [
     {id:"demo01",url:"https://example.com",status:"online",responseTime:96,lastChecked:new Date().toISOString()},
     {id:"demo02",url:"https://discord.com",status:"online",responseTime:142,lastChecked:new Date().toISOString()},
@@ -104,17 +106,22 @@
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
   async function api(url,options={}){const res=await fetch(url,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...options.headers}});const data=await res.json();if(!res.ok)throw new Error(data.error||"API-Fehler");return data}
-  async function loadSecurity(){if(!token)return;try{const cfg=await api("/api/settings");document.querySelectorAll("[data-setting]").forEach(input=>input.checked=!!cfg[input.dataset.setting]);$("securityState").innerHTML='<i></i> Live';}catch(e){$("securityState").textContent="Nicht verbunden";}}
+  async function guildApi(url,options={}){const res=await fetch(url,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...options.headers}});const data=await res.json();if(!res.ok)throw new Error(data.error||"API-Fehler");return data}
+  async function loadSecurity(){if(!selectedGuild)return;try{const cfg=await guildApi("/api/guilds/"+selectedGuild+"/settings");document.querySelectorAll("[data-setting]").forEach(input=>input.checked=!!cfg[input.dataset.setting]);$("securityState").innerHTML="<i></i> Server verbunden";const channels=await guildApi("/api/guilds/"+selectedGuild+"/channels");$("channelSelect").innerHTML='<option value="">Alarmkanal auswählen</option>'+channels.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml("#"+c.name)+'</option>').join("");}catch(e){$("securityState").textContent="Nicht verbunden";toast(e.message)}}
+  async function loadDiscord(){try{const data=await guildApi("/api/me");guilds=data.guilds||[];$("guildSelect").innerHTML=guilds.map(g=>'<option value="'+escapeHtml(g.id)+'">'+escapeHtml(g.name)+'</option>').join("");if(!guilds.some(g=>g.id===selectedGuild))selectedGuild=guilds[0]?.id||"";if(selectedGuild)$("guildSelect").value=selectedGuild;localStorage.setItem("snipz-guild",selectedGuild);await loadSecurity();}catch(e){$("securityState").textContent="Nicht verbunden"}}
+  $("discordLogin").onclick=()=>window.location.href="/auth/discord";
+  $("guildSelect").onchange=async()=>{selectedGuild=$("guildSelect").value;localStorage.setItem("snipz-guild",selectedGuild);await loadSecurity()};
   async function sync(){if(!token)return;try{sites=await api("/api/sites");connected=true;render();await loadSecurity()}catch(e){connected=false;toast(e.message)}}
   function openModal(title,desc,label,placeholder,action){$("modalTitle").textContent=title;$("modalDesc").textContent=desc;$("fieldLabel").textContent=label;$("modalInput").placeholder=placeholder;$("modalInput").value="";$("modal").classList.add("show");$("saveBtn").onclick=async()=>{const value=$("modalInput").value.trim();if(!value)return toast("Bitte einen Wert eingeben.");try{await action(value);$("modal").classList.remove("show")}catch(e){toast(e.message)}};$("modalInput").focus()}
   $("addBtn").onclick=()=>openModal("Website hinzufügen","Gib die vollständige Adresse ein, die du überwachen möchtest.","Website-URL","https://example.com",async url=>{if(connected){await api("/api/sites",{method:"POST",body:JSON.stringify({url})});await sync()}else{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Bitte eine HTTP(S)-URL eingeben.");if(sites.some(s=>s.url===url))throw new Error("Website ist bereits in der Demo.");sites.push({id:"demo"+Date.now(),url,status:"pending",responseTime:null,lastChecked:null});render();toast("Demo-Eintrag hinzugefügt. Verbinde das Dashboard für echtes Monitoring.")}});
   $("tokenBtn").onclick=()=>openModal("Dashboard verbinden","Trage den DASHBOARD_TOKEN ein, den du beim Server-Setup festgelegt hast.","Dashboard-Token","Dein Token",async value=>{token=value;localStorage.setItem("snipz-token",token);await sync();if(connected)toast("Dashboard erfolgreich verbunden.")});
   $("cancelBtn").onclick=()=>$("modal").classList.remove("show");
   $("refreshBtn").onclick=async()=>{if(connected){await sync();toast("Status aktualisiert.")}else toast("Demo-Modus: Verbinde zuerst das Dashboard.")};
-  $("saveSecurity").onclick=async()=>{if(!connected)return toast("Bitte zuerst das Dashboard verbinden.");const cfg={};document.querySelectorAll("[data-setting]").forEach(input=>cfg[input.dataset.setting]=input.checked);try{await api("/api/settings",{method:"PUT",body:JSON.stringify(cfg)});toast("Security-Einstellungen gespeichert.")}catch(e){toast(e.message)}};
+  $("saveSecurity").onclick=async()=>{if(!selectedGuild)return toast("Bitte zuerst mit Discord anmelden und einen Server auswählen.");const cfg={};document.querySelectorAll("[data-setting]").forEach(input=>cfg[input.dataset.setting]=input.checked);try{await guildApi("/api/guilds/"+selectedGuild+"/settings",{method:"PUT",body:JSON.stringify(cfg)});toast("Einstellungen für diesen Server gespeichert.")}catch(e){toast(e.message)}};
+  $("channelSelect").onchange=async()=>{if(!selectedGuild||!$("channelSelect").value)return;try{await guildApi("/api/guilds/"+selectedGuild+"/alerts",{method:"PUT",body:JSON.stringify({channelId:$("channelSelect").value})});toast("Alarmkanal gespeichert.")}catch(e){toast(e.message)}};
   async function removeSite(id){if(!confirm("Website wirklich aus der Überwachung entfernen?"))return;if(connected){try{await api("/api/sites/"+id,{method:"DELETE"});await sync()}catch(e){toast(e.message)}}else{sites=sites.filter(s=>s.id!==id);render()}}
   async function invite(){try{const data=await fetch("/api/invite").then(r=>r.json());if(data.url)window.open(data.url,"_blank","noopener");else toast("DISCORD_CLIENT_ID muss zuerst eingerichtet werden.")}catch{toast("Bot-Einladung ist noch nicht konfiguriert.")}}
   $("inviteBtn").onclick=invite;$("inviteBtn2").onclick=invite;
-  render();if(token)sync();
+  render();if(token)sync();loadDiscord();
 </script>
 </body></html>

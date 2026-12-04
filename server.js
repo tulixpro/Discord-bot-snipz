@@ -157,6 +157,9 @@ app.put("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, async (
   const guild = client?.guilds.cache.get(req.params.guildId);
   const channel = guild ? await guild.channels.fetch(channelId).catch(() => null) : null;
   if (!channel || !channel.isTextBased()) return res.status(400).json({ error: "Bitte einen gültigen Textkanal dieses Servers auswählen." });
+  const botMember = guild.members.me;
+  const botPermissions = botMember ? channel.permissionsFor(botMember) : null;
+  if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return res.status(400).json({ error: "Der Bot benötigt in diesem Kanal die Rechte Kanal ansehen, Nachrichten senden und Links einbetten." });
   alertChannels[req.params.guildId] = channelId;
   writeJson(ALERT_FILE, alertChannels);
   res.json({ channelId });
@@ -243,6 +246,10 @@ async function startBot() {
     console.log("DISCORD_TOKEN fehlt – Web-Dashboard startet ohne Discord-Bot.");
     return;
   }
+  if (!process.env.DISCORD_CLIENT_ID) {
+    console.error("DISCORD_CLIENT_ID fehlt – Bot-Login wird übersprungen, damit Slash-Commands nicht fehlschlagen.");
+    return;
+  }
   client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers] });
   client.once("ready", () => console.log(`Discord-Bot online: ${client.user.tag}`));
   client.on("guildMemberAdd", async member => {
@@ -322,6 +329,8 @@ async function startBot() {
       }
       if (interaction.commandName === "alerts") {
         if (!interaction.memberPermissions?.has("ManageGuild")) return interaction.reply({ content: "Dafür brauchst du die Berechtigung „Server verwalten“.", ephemeral: true });
+        const botPermissions = interaction.channel.permissionsFor(interaction.guild.members.me);
+        if (!botPermissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return interaction.reply({ content: "Mir fehlen in diesem Kanal Rechte zum Ansehen, Schreiben oder Einbetten von Nachrichten.", ephemeral: true });
         alertChannels[interaction.guildId] = interaction.channelId;
         writeJson(ALERT_FILE, alertChannels);
         return interaction.reply({ content: "Statusmeldungen werden ab jetzt in diesem Kanal gesendet.", ephemeral: true });

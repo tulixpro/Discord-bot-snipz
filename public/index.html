@@ -70,9 +70,10 @@
             <label class="security-option"><span><strong>Anti-Invite</strong><small>Filtert Discord-Server-Einladungslinks.</small></span><span class="switch"><input type="checkbox" data-setting="antiInvites" checked><span></span></span></label>
             <label class="security-option"><span><strong>Anti-Caps</strong><small>Filtert Nachrichten mit sehr vielen Großbuchstaben.</small></span><span class="switch"><input type="checkbox" data-setting="antiCaps"><span></span></span></label>
             <label class="security-option"><span><strong>Anti-Raid-Warnung</strong><small>Warnt bei vielen neuen Beitritten in kurzer Zeit.</small></span><span class="switch"><input type="checkbox" data-setting="antiRaid" checked><span></span></span></label>
+            <label class="security-option"><span><strong>Discord Anti-Cheat</strong><small>Markiert verdächtige Cheat-, Hack- und Token-Grabber-Werbung zur Prüfung.</small></span><span class="switch"><input type="checkbox" data-setting="antiCheatDiscord" checked><span></span></span></label>
             <label class="security-option"><span><strong>Moderations-Logs</strong><small>Schreibt erkannte Aktionen in den Alert-Kanal.</small></span><span class="switch"><input type="checkbox" data-setting="logModeration" checked><span></span></span></label>
           </div>
-          <div class="notice">Anti-Cheat: Mit <code>/cheat-report</code> können mögliche Vorfälle zur manuellen Prüfung gemeldet werden. Eine automatische Erkennung benötigt eine Integration mit dem jeweiligen Spiel oder Game-Server.</div>
+          <div class="notice">Discord Anti-Cheat markiert auffällige Cheat-Werbung und verdächtige Token-Grabber-Angebote im Chat. Treffer werden nur an den Prüfkanal gemeldet; sie beweisen keinen Regelverstoß. Zusätzlich kannst du <code>/cheat-report</code> verwenden.</div>
           <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" id="saveSecurity">Sicherheitseinstellungen speichern</button></div>
         </div>
       </div>

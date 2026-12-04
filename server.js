@@ -17,6 +17,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "data", "sites.json");
 const ALERT_FILE = path.join(__dirname, "data", "alerts.json");
+const SETTINGS_FILE = path.join(__dirname, "data", "settings.json");
 const CHECK_INTERVAL = Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS || 60)) * 1000;
 
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
@@ -32,6 +33,11 @@ function writeJson(file, value) {
 }
 let sites = readJson(DATA_FILE, []);
 let alertChannels = readJson(ALERT_FILE, {});
+const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, logModeration: true };
+let settings = { ...defaultSettings, ...readJson(SETTINGS_FILE, {}) };
+const spamTracker = new Map();
+function saveSettings() { writeJson(SETTINGS_FILE, settings); }
+function getLogChannel(guildId) { return alertChannels[guildId]; }
 
 function cleanUrl(input) {
   let parsed;
@@ -53,9 +59,16 @@ function requireDashboard(req, res, next) {
 app.get("/api/health", (_req, res) => res.json({ ok: true, botReady: Boolean(client && client.isReady()), monitoring: true }));
 app.get("/api/invite", (_req, res) => {
   if (!process.env.DISCORD_CLIENT_ID) return res.json({ url: null });
-  const permissions = "84992";
+  const permissions = String(1024 + 2048 + 8192 + 16384 + 65536 + 1099511627776);
   const params = new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, permissions, scope: "bot applications.commands" });
   res.json({ url: `https://discord.com/oauth2/authorize?${params}` });
+});
+app.get("/api/settings", requireDashboard, (_req, res) => res.json(settings));
+app.put("/api/settings", requireDashboard, (req, res) => {
+  const allowed = Object.keys(defaultSettings);
+  for (const key of allowed) if (typeof req.body[key] === "boolean") settings[key] = req.body[key];
+  saveSettings();
+  res.json(settings);
 });
 app.get("/api/sites", requireDashboard, (_req, res) => res.json(sites.map(publicSite)));
 app.post("/api/sites", requireDashboard, async (req, res) => {
@@ -133,8 +146,52 @@ async function startBot() {
     console.log("DISCORD_TOKEN fehlt – Web-Dashboard startet ohne Discord-Bot.");
     return;
   }
-  client = new Client({ intents: [GatewayIntentBits.Guilds] });
+  client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers] });
   client.once("ready", () => console.log(`Discord-Bot online: ${client.user.tag}`));
+  client.on("guildMemberAdd", async member => {
+    if (!settings.antiRaid) return;
+    const key = member.guild.id;
+    const now = Date.now();
+    const joins = (spamTracker.get("joins:" + key) || []).filter(t => now - t < 15000);
+    joins.push(now);
+    spamTracker.set("joins:" + key, joins);
+    if (joins.length >= 6) {
+      const channelId = getLogChannel(key);
+      const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+      if (channel && channel.isTextBased()) {
+        await channel.send({ embeds: [new EmbedBuilder().setColor(0xf2c56b).setTitle("Möglicher Raid erkannt").setDescription(`${joins.length} neue Mitglieder in kurzer Zeit. Bitte prüfe den Server manuell.`).setTimestamp()] }).catch(() => {});
+      }
+    }
+  });
+  client.on("messageCreate", async message => {
+    if (!message.guild || message.author.bot || !message.member) return;
+    const content = message.content || "";
+    const member = message.member;
+    let reason = "";
+    if (settings.antiSpam) {
+      const key = message.guild.id + ":" + message.author.id;
+      const now = Date.now();
+      const recent = (spamTracker.get(key) || []).filter(t => now - t < 5000);
+      recent.push(now);
+      spamTracker.set(key, recent);
+      if (recent.length >= 6) reason = "Spam";
+    }
+    if (!reason && settings.antiInvites && /discord(?:\.gg|\.com\/invite)\/[\w-]+/i.test(content)) reason = "Discord-Einladung";
+    if (!reason && settings.antiLinks && /https?:\/\//i.test(content)) reason = "Link";
+    if (!reason && settings.antiCaps && content.length >= 12) {
+      const letters = content.replace(/[^a-zA-ZäöüÄÖÜß]/g, "");
+      if (letters.length >= 10 && letters === letters.toUpperCase()) reason = "CAPS";
+    }
+    if (!reason) return;
+    if (member.permissions.has("ManageMessages")) return;
+    await message.delete().catch(() => {});
+    if (reason === "Spam" && member.moderatable) await member.timeout(60 * 1000, "Snipz Auto-Moderation: Spam").catch(() => {});
+    if (settings.logModeration) {
+      const channelId = getLogChannel(message.guild.id);
+      const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+      if (channel && channel.isTextBased()) await channel.send({ embeds: [new EmbedBuilder().setColor(0xef4444).setTitle("Auto-Moderation").setDescription(`Aktion: **${reason}**\nMitglied: ${message.author.tag}\nKanal: ${message.channel}`).setTimestamp()] }).catch(() => {});
+    }
+  });
   client.on("interactionCreate", async interaction => {
     if (!interaction.isChatInputCommand()) return;
     try {

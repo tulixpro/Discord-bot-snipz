@@ -4,11 +4,11 @@ A clean website-monitoring dashboard with a Discord bot for uptime alerts.
 
 ## Features
 
-- Add and remove HTTP(S) monitoring targets from the dashboard.
+- Add and remove HTTP(S) monitoring targets separately for each Discord server from the dashboard or slash commands.
 - Periodic availability checks and response-time tracking.
 - Discord alerts when a monitored website changes between online and offline.
-- Slash commands: `/ping`, `/help`, `/website add`, `/website list`, `/website remove`, `/alerts channel`.
-- Dashboard API protected with a bearer token.
+- Slash commands: `/ping`, `/help`, `/website add`, `/website list`, `/website remove`, `/alerts channel`, `/security`, `/cheat-report`.
+- Discord OAuth dashboard login with per-server settings, monitoring targets, and alert channels.
 
 ## Requirements
 
@@ -18,17 +18,17 @@ A clean website-monitoring dashboard with a Discord bot for uptime alerts.
 ## Run locally
 
 1. Copy `.env.example` to `.env`.
-2. Fill in `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, and a private `DASHBOARD_TOKEN`.
+2. Fill in `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and `DISCORD_REDIRECT_URI`. `DASHBOARD_TOKEN` is only needed if you use the legacy shared-monitoring API.
 3. Install dependencies: `npm install`.
 4. Start: `npm start`.
 5. Open `http://localhost:3000`.
 
-The dashboard can be previewed without Discord credentials, but real monitoring and Discord integration require the server to be running with the environment variables configured.
+The dashboard can be previewed without Discord credentials. To use the live dashboard, configure the Discord OAuth credentials and sign in with Discord; monitoring targets and security settings are then scoped to the selected server.
 
 ## Discord setup
 
 1. Create a Discord application and add a Bot user in the Discord Developer Portal.
-2. Copy the bot token and application ID into `.env`.
+2. Copy the bot token, application ID, and OAuth2 client secret into `.env`.
 3. Enable the bot's ability to use application commands and invite it with the dashboard's **Bot einladen** button after setting the application ID.
 4. In your server, run `/alerts channel` in the channel where status notifications should appear.
 5. Add monitoring targets with `/website add` or from the dashboard.
@@ -49,9 +49,9 @@ Deploy as a Node web service on a host that supports a continuously running proc
 
 Sign in with Discord from the Security panel. The dashboard requests the `identify` and `guilds` OAuth scopes and only lists servers where your account has **Manage Server** (or Administrator) permission. Choose a server to load its settings and text channels. Security switches, spam thresholds/timeouts, raid thresholds/time windows, and the alert/moderation channel are stored separately by Discord guild ID in `data/guild-settings.json` and `data/alerts.json`; changing one server does not change another.
 
-Configure the OAuth2 redirect URL in the Discord Developer Portal to exactly match `DISCORD_REDIRECT_URI` (for example, `https://your-domain.example/auth/callback`). The bot must also be invited to the server for channel selection and moderation to work. Enable **Message Content Intent** and **Server Members Intent** under Bot -> Privileged Gateway Intents. The invite URL requests View Channel, Send Messages, Embed Links, Read Message History, Manage Messages, and Moderate Members. The bot checks the alert channel permissions before saving it. The `/website` slash-command group is restricted to members with Manage Server permissions. Website targets created with `/website add` are scoped to the current Discord server; website targets added through the dashboard are still shared by the monitoring instance. The bot needs Manage Messages and Moderate Members permissions for the respective automatic moderation actions.
+Configure the OAuth2 redirect URL in the Discord Developer Portal to exactly match `DISCORD_REDIRECT_URI` (for example, `https://your-domain.example/auth/callback`). The bot must also be invited to the server for channel selection and moderation to work. Enable **Message Content Intent** and **Server Members Intent** under Bot -> Privileged Gateway Intents. The invite URL requests View Channel, Send Messages, Embed Links, Read Message History, Manage Messages, and Moderate Members. The bot checks the alert channel permissions before saving it. The `/website` slash-command group is restricted to members with Manage Server permissions. Website targets created with `/website add` are scoped to the current Discord server; website targets added through the dashboard are also scoped to the selected server. The bot needs Manage Messages and Moderate Members permissions for the respective automatic moderation actions.
 
-The website-monitoring endpoints still use the separate `DASHBOARD_TOKEN`. Website targets are currently shared by this bot instance; the Discord security settings and alert channels are guild-specific. Use persistent storage for `data/` in production. OAuth sessions are held in memory and will require users to sign in again after a restart.
+The dashboard uses Discord OAuth for server-specific monitoring targets, security settings, and alert channels. The separate `DASHBOARD_TOKEN` protects legacy shared-monitoring API endpoints only. Use persistent storage for `data/` in production. OAuth sessions are held in memory and will require users to sign in again after a restart.
 
 `/security` displays the current server's protection settings. `/cheat-report` sends a possible game-cheating report to the review channel; it does not automatically detect or prove cheating. Automatic game anti-cheat requires a supported game/server integration and should not be claimed without one.
 

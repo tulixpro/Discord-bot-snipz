@@ -47,7 +47,7 @@ Deploy as a Node web service on a host that supports a continuously running proc
 
 ## Dashboard login and server configuration
 
-Sign in with Discord from the Security panel. The dashboard requests the `identify` and `guilds` OAuth scopes and only lists servers where your account has **Manage Server** (or Administrator) permission. Choose a server to load its settings and text channels. Security switches and the alert/moderation channel are stored separately by Discord guild ID in `data/guild-settings.json` and `data/alerts.json`; changing one server does not change another.
+Sign in with Discord from the Security panel. The dashboard requests the `identify` and `guilds` OAuth scopes and only lists servers where your account has **Manage Server** (or Administrator) permission. Choose a server to load its settings and text channels. Security switches, spam thresholds/timeouts, raid thresholds/time windows, and the alert/moderation channel are stored separately by Discord guild ID in `data/guild-settings.json` and `data/alerts.json`; changing one server does not change another.
 
 Configure the OAuth2 redirect URL in the Discord Developer Portal to exactly match `DISCORD_REDIRECT_URI` (for example, `https://your-domain.example/auth/callback`). The bot must also be invited to the server for channel selection and moderation to work. Enable **Message Content Intent** and **Server Members Intent** under Bot -> Privileged Gateway Intents. The bot needs Manage Messages and Moderate Members permissions for the respective automatic moderation actions.
 

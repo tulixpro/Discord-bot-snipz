@@ -43,3 +43,14 @@ Deploy as a Node web service on a host that supports a continuously running proc
 - This starter stores monitoring targets and alert-channel configuration in local JSON files. Use persistent storage in production.
 - Checks use HTTP(S) requests from the server. Some sites may block automated requests; a failed check does not always mean the site is down for every visitor.
 - Do not commit real Discord tokens or dashboard credentials.
+
+
+## Security and moderation
+
+The dashboard includes global switches for Anti-Spam, Anti-Link, Anti-Invite, Anti-Caps, Anti-Raid alerts, and moderation logs. Settings are stored in `data/settings.json` and apply to every guild connected to this bot instance.
+
+The bot uses message content and member join events. In the Discord Developer Portal, enable the **Message Content Intent** and **Server Members Intent** under Bot -> Privileged Gateway Intents. The bot needs the permissions requested by its invite link, including Manage Messages and Moderate Members for the configured moderation actions.
+
+Use `/alerts channel` to choose the channel for alerts and moderation logs. `/security` displays the current protection settings. `/cheat-report` sends a possible game-cheating report to the review channel; it does not automatically detect or prove cheating. Automatic game anti-cheat requires a supported game/server integration and should not be claimed without one.
+
+For a production multi-server setup, move settings and alert-channel configuration to a database and scope each configuration by Discord guild ID. The current starter keeps security switches global to this bot instance.

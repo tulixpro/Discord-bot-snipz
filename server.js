@@ -150,6 +150,7 @@ app.get("/api/guilds/:guildId/channels", requireLogin, requireGuildAccess, async
   const channels = await guild.channels.fetch();
   res.json([...channels.values()].filter(c => c && c.isTextBased() && c.guild).map(c => ({ id: c.id, name: c.name, type: c.type })));
 });
+app.get("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, (req, res) => res.json({ channelId: alertChannels[req.params.guildId] || "" }));
 app.put("/api/guilds/:guildId/alerts", requireLogin, requireGuildAccess, async (req, res) => {
   const channelId = String(req.body.channelId || "");
   const guild = client?.guilds.cache.get(req.params.guildId);

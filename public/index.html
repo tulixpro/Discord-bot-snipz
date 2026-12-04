@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b13">
+  <title>Snipz Monitor — Website uptime, unter Kontrolle.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#090b13;--panel:#101421;--panel2:#141a2a;--line:#232b40;--muted:#8791a8;--text:#f4f6fb;--purple:#8b7cff;--cyan:#59d5e8;--green:#43d6a0;--red:#ff667e}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#27204b 0,transparent 36%),var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
+    a{color:inherit;text-decoration:none}button,input{font:inherit}.shell{max-width:1220px;margin:auto;padding:0 28px}
+    header{height:82px;border-bottom:1px solid #ffffff0d;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px;font:700 20px 'Space Grotesk';letter-spacing:-.7px}.logo{width:37px;height:37px;border-radius:12px;background:linear-gradient(140deg,#9b8cff,#5d51d8);display:grid;place-items:center;box-shadow:0 8px 30px #7766ff44}.logo svg{width:21px}
+    nav{display:flex;gap:28px;color:var(--muted);font-size:13px}nav a:hover{color:white}.header-right{display:flex;gap:12px;align-items:center}
+    .pill{border:1px solid var(--line);border-radius:30px;padding:8px 12px;color:#b8c2d7;font-size:12px;display:flex;gap:8px;align-items:center}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+    .btn{border:0;border-radius:10px;padding:11px 16px;background:linear-gradient(120deg,#8c7cff,#6556e8);color:white;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 8px 24px #7865ff2c}.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}.btn.secondary{background:#1b2234;border:1px solid var(--line);box-shadow:none}
+    .hero{padding:62px 0 30px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--cyan);font-weight:800}.hero h1{font:700 clamp(32px,5vw,48px)/1.08 'Space Grotesk';letter-spacing:-2px;margin:13px 0 12px}.hero p{color:var(--muted);font-size:14px;margin:0;max-width:550px;line-height:1.7}.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .dashboard{display:grid;grid-template-columns:220px 1fr;gap:18px;padding:22px 0 60px}.sidebar,.panel{background:linear-gradient(150deg,#121827,#0e1320);border:1px solid var(--line);border-radius:16px}.sidebar{padding:18px 12px;height:max-content}.side-label{color:#626e87;font-size:10px;text-transform:uppercase;letter-spacing:1.6px;font-weight:800;padding:8px 12px 12px}.side-link{padding:11px 12px;border-radius:9px;color:#9da8be;font-size:13px;display:flex;align-items:center;gap:11px;margin:3px 0}.side-link.active{background:#8170ff1b;color:#c5bdff}.side-link span{font-size:16px;width:18px;text-align:center}.side-bottom{margin-top:24px;padding:14px 12px;border-top:1px solid var(--line);color:#768198;font-size:11px;line-height:1.6}
+    .main{min-width:0}.section-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.section-top h2{font:600 17px 'Space Grotesk';margin:0}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat{padding:17px 18px}.stat-head{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.stat-icon{font-size:15px}.stat-value{font:700 26px 'Space Grotesk';margin:14px 0 5px;letter-spacing:-1px}.stat-foot{font-size:10px;color:#768198}.good{color:var(--green)}.bad{color:var(--red)}
+    .sites{padding:19px}.site-row{display:grid;grid-template-columns:minmax(0,1.5fr) .7fr .6fr .6fr 32px;align-items:center;gap:12px;padding:15px 3px;border-top:1px solid #ffffff0b;font-size:12px}.site-row.head{border:0;color:#6f7a92;font-size:10px;text-transform:uppercase;letter-spacing:1px;padding:8px 3px 13px}.site-url{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.site-host{font-size:10px;color:#737e96;margin-top:4px}.status{display:inline-flex;align-items:center;gap:7px;border-radius:30px;padding:6px 9px;background:#43d6a011;color:var(--green);font-size:10px;font-weight:700}.status.offline{background:#ff667e12;color:var(--red)}.status.pending{background:#f2c56b12;color:#f2c56b}.status i{width:6px;height:6px;border-radius:50%;background:currentColor}.response{color:#aab4c8}.row-actions{background:none;border:0;color:#7f8aa2;cursor:pointer;font-size:18px}
+    .bottom-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:15px}.activity,.quick{padding:19px}.activity-item{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid #ffffff0b;font-size:11px}.activity-icon{width:28px;height:28px;border-radius:9px;background:#43d6a018;display:grid;place-items:center}.activity-time{margin-left:auto;color:#6f7a92;font-size:10px}.quick p{font-size:12px;color:var(--muted);line-height:1.6}.quick-code{background:#090d17;border:1px solid var(--line);border-radius:9px;padding:12px;color:#c0b8ff;font:11px ui-monospace,monospace;line-height:1.8}
+    .modal-backdrop{position:fixed;inset:0;background:#03050bd9;display:none;place-items:center;padding:20px;z-index:10}.modal-backdrop.show{display:grid}.modal{width:min(440px,100%);background:#121827;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 25px 100px #0009}.modal h3{font:600 20px 'Space Grotesk';margin:0 0 8px}.modal p{color:var(--muted);font-size:12px;line-height:1.6}.field{display:block;color:#aab4c8;font-size:11px;margin:17px 0 7px}.input{width:100%;border:1px solid var(--line);background:#090e19;color:white;border-radius:9px;padding:12px;outline:none}.input:focus{border-color:var(--purple)}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}.toast{position:fixed;right:24px;bottom:24px;background:#1a2335;border:1px solid var(--line);border-radius:10px;padding:13px 17px;font-size:12px;display:none;z-index:20}.toast.show{display:block}.empty{text-align:center;color:var(--muted);padding:30px;font-size:12px}
+    @media(max-width:850px){nav{display:none}.dashboard{grid-template-columns:1fr}.sidebar{display:flex;gap:5px;overflow:auto;padding:8px}.side-label,.side-bottom{display:none}.side-link{white-space:nowrap}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.shell{padding:0 16px}.hero{padding-top:40px;display:block}.hero-actions{margin-top:20px}.stats{gap:8px}.stat{padding:13px}.stat-value{font-size:22px}.bottom-grid{grid-template-columns:1fr}.site-row{grid-template-columns:minmax(0,1fr) auto 28px}.site-row>*:nth-child(3),.site-row>*:nth-child(4),.site-row.head>*:nth-child(3),.site-row.head>*:nth-child(4){display:none}.header-right .pill{display:none}}
+  </style>
+</head>
+<body>
+  <header class="shell">
+    <a class="brand" href="#"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7Z"/></svg></span>snipz<span style="color:#988bff">.</span>monitor</a>
+    <nav><a href="#dashboard">Dashboard</a><a href="#features">Features</a><a href="https://github.com/tulixpro/Discord-bot-snipz">GitHub</a></nav>
+    <div class="header-right"><span class="pill"><i class="dot"></i> Monitoring system</span><button class="btn" id="inviteBtn">Bot einladen ↗</button></div>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div><div class="eyebrow">● Website monitoring, simplified</div><h1>Deine Websites.<br><span style="color:#a99cff">Immer im Blick.</span></h1><p>Behalte die Verfügbarkeit deiner Websites im Auge. Erhalte sofort eine Discord-Benachrichtigung, wenn etwas nicht stimmt.</p></div>
+      <div class="hero-actions"><button class="btn" id="addBtn">＋ Website hinzufügen</button><button class="btn secondary" id="tokenBtn">Dashboard verbinden</button></div>
+    </section>
+    <section class="dashboard" id="dashboard">
+      <aside class="sidebar">
+        <div class="side-label">Workspace</div><a class="side-link active" href="#dashboard"><span>▦</span> Übersicht</a><a class="side-link" href="#websites"><span>◎</span> Websites</a><a class="side-link" href="#activity"><span>◷</span> Aktivitäten</a><a class="side-link" href="#settings"><span>⚙</span> Einstellungen</a>
+        <div class="side-bottom">SNIPZ MONITOR<br><span style="color:#a99cff">●</span> Monitoring aktiv<br>Checks alle 60 Sekunden</div>
+      </aside>
+      <div class="main">
+        <div class="section-top"><div><h2>Übersicht</h2><span class="muted">Dein Monitoring auf einen Blick</span></div><span class="muted" id="updated">Demo-Ansicht</span></div>
+        <div class="stats">
+          <div class="panel stat"><div class="stat-head">Websites <span class="stat-icon">◎</span></div><div class="stat-value" id="total">03</div><div class="stat-foot">Überwachte Ziele</div></div>
+          <div class="panel stat"><div class="stat-head">Online <span class="stat-icon good">↗</span></div><div class="stat-value good" id="online">03</div><div class="stat-foot">Aktuell erreichbar</div></div>
+          <div class="panel stat"><div class="stat-head">Offline <span class="stat-icon bad">↘</span></div><div class="stat-value" id="offline">00</div><div class="stat-foot">Benötigen Aufmerksamkeit</div></div>
+          <div class="panel stat"><div class="stat-head">Ø Antwortzeit <span class="stat-icon">◷</span></div><div class="stat-value" id="latency">124<span style="font-size:13px;color:#8791a8"> ms</span></div><div class="stat-foot">Letzte Messungen</div></div>
+        </div>
+        <div class="panel sites" id="websites">
+          <div class="section-top"><div><h2>Deine Websites</h2><span class="muted">Live-Status deiner Monitoring-Ziele</span></div><button class="btn secondary" id="refreshBtn">↻ Aktualisieren</button></div>
+          <div class="site-row head"><div>Website</div><div>Status</div><div>Antwortzeit</div><div>Letzter Check</div><div></div></div>
+          <div id="siteRows"></div>
+        </div>
+        <div class="bottom-grid">
+          <div class="panel activity" id="activity"><div class="section-top"><h2>Letzte Aktivitäten</h2><span class="muted">Zuletzt</span></div><div id="activityRows"><div class="activity-item"><span class="activity-icon">✓</span><span>Monitoring-Dashboard bereit</span><span class="activity-time">Jetzt</span></div><div class="activity-item"><span class="activity-icon">⌁</span><span>Verbinde dein Dashboard für Live-Daten</span><span class="activity-time">Info</span></div></div></div>
+          <div class="panel quick" id="settings"><div class="section-top"><h2>Discord verbinden</h2><span class="muted">Setup</span></div><p>Lade Snipz Monitor auf deinen Discord-Server ein und lege mit einem Slash-Command deinen Benachrichtigungskanal fest.</p><div class="quick-code">/alerts channel<br>/website add https://example.com<br>/website list</div><button class="btn" style="width:100%;margin-top:14px" id="inviteBtn2">Bot einladen ↗</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="modal-backdrop" id="modal"><div class="modal"><h3 id="modalTitle">Website hinzufügen</h3><p id="modalDesc">Gib die vollständige Adresse ein, die du überwachen möchtest.</p><label class="field" id="fieldLabel">Website-URL</label><input class="input" id="modalInput" placeholder="https://example.com"><div class="modal-actions"><button class="btn secondary" id="cancelBtn">Abbrechen</button><button class="btn" id="saveBtn">Speichern</button></div></div></div>
+  <div class="toast" id="toast"></div>
+<script>
+  const $ = id => document.getElementById(id);
+  let token = localStorage.getItem("snipz-token") || "";
+  let connected = false;
+  let sites = [
+    {id:"demo01",url:"https://example.com",status:"online",responseTime:96,lastChecked:new Date().toISOString()},
+    {id:"demo02",url:"https://discord.com",status:"online",responseTime:142,lastChecked:new Date().toISOString()},
+    {id:"demo03",url:"https://github.com",status:"online",responseTime:134,lastChecked:new Date().toISOString()}
+  ];
+  function toast(message){$("toast").textContent=message;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2800)}
+  function host(url){try{return new URL(url).hostname}catch{return url}}
+  function ago(date){if(!date)return "—";const sec=Math.max(0,Math.floor((Date.now()-new Date(date))/1000));return sec<60?"Gerade eben":Math.floor(sec/60)+" Min."}
+  function render(){
+    $("total").textContent=String(sites.length).padStart(2,"0");
+    $("online").textContent=String(sites.filter(s=>s.status==="online").length).padStart(2,"0");
+    $("offline").textContent=String(sites.filter(s=>s.status==="offline").length).padStart(2,"0");
+    const times=sites.map(s=>s.responseTime).filter(Number.isFinite);$("latency").innerHTML=(times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):"—")+'<span style="font-size:13px;color:#8791a8"> ms</span>';
+    $("siteRows").innerHTML=sites.length?sites.map(s=>'<div class="site-row"><div><div class="site-url">'+escapeHtml(host(s.url))+'</div><div class="site-host">'+escapeHtml(s.url)+'</div></div><div><span class="status '+(s.status==="offline"?"offline":s.status==="pending"?"pending":"")+'"><i></i>'+(s.status==="online"?"Online":s.status==="offline"?"Offline":"Prüfe…")+'</span></div><div class="response">'+(s.responseTime==null?"—":s.responseTime+" ms")+'</div><div class="response">'+ago(s.lastChecked)+'</div><button class="row-actions" title="Entfernen" data-remove="'+s.id+'">×</button></div>').join(""):'<div class="empty">Noch keine Websites. Füge dein erstes Monitoring-Ziel hinzu.</div>';
+    $("updated").textContent=connected?"Live verbunden · "+new Date().toLocaleTimeString("de-DE"):"Demo-Ansicht";
+    document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeSite(b.dataset.remove));
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+  async function api(url,options={}){const res=await fetch(url,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...options.headers}});const data=await res.json();if(!res.ok)throw new Error(data.error||"API-Fehler");return data}
+  async function sync(){if(!token)return;try{sites=await api("/api/sites");connected=true;render()}catch(e){connected=false;toast(e.message)}}
+  function openModal(title,desc,label,placeholder,action){$("modalTitle").textContent=title;$("modalDesc").textContent=desc;$("fieldLabel").textContent=label;$("modalInput").placeholder=placeholder;$("modalInput").value="";$("modal").classList.add("show");$("saveBtn").onclick=async()=>{const value=$("modalInput").value.trim();if(!value)return toast("Bitte einen Wert eingeben.");try{await action(value);$("modal").classList.remove("show")}catch(e){toast(e.message)}};$("modalInput").focus()}
+  $("addBtn").onclick=()=>openModal("Website hinzufügen","Gib die vollständige Adresse ein, die du überwachen möchtest.","Website-URL","https://example.com",async url=>{if(connected){await api("/api/sites",{method:"POST",body:JSON.stringify({url})});await sync()}else{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Bitte eine HTTP(S)-URL eingeben.");if(sites.some(s=>s.url===url))throw new Error("Website ist bereits in der Demo.");sites.push({id:"demo"+Date.now(),url,status:"pending",responseTime:null,lastChecked:null});render();toast("Demo-Eintrag hinzugefügt. Verbinde das Dashboard für echtes Monitoring.")}});
+  $("tokenBtn").onclick=()=>openModal("Dashboard verbinden","Trage den DASHBOARD_TOKEN ein, den du beim Server-Setup festgelegt hast.","Dashboard-Token","Dein Token",async value=>{token=value;localStorage.setItem("snipz-token",token);await sync();if(connected)toast("Dashboard erfolgreich verbunden.")});
+  $("cancelBtn").onclick=()=>$("modal").classList.remove("show");
+  $("refreshBtn").onclick=async()=>{if(connected){await sync();toast("Status aktualisiert.")}else toast("Demo-Modus: Verbinde zuerst das Dashboard.")};
+  async function removeSite(id){if(!confirm("Website wirklich aus der Überwachung entfernen?"))return;if(connected){try{await api("/api/sites/"+id,{method:"DELETE"});await sync()}catch(e){toast(e.message)}}else{sites=sites.filter(s=>s.id!==id);render()}}
+  async function invite(){try{const data=await fetch("/api/invite").then(r=>r.json());if(data.url)window.open(data.url,"_blank","noopener");else toast("DISCORD_CLIENT_ID muss zuerst eingerichtet werden.")}catch{toast("Bot-Einladung ist noch nicht konfiguriert.")}}
+  $("inviteBtn").onclick=invite;$("inviteBtn2").onclick=invite;
+  render();if(token)sync();
+</script>
+</body></html>

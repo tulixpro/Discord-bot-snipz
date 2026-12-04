@@ -29,9 +29,11 @@ The dashboard can be previewed without Discord credentials. To use the live dash
 
 1. Create a Discord application and add a Bot user in the Discord Developer Portal.
 2. Copy the bot token, application ID, and OAuth2 client secret into `.env`.
-3. Enable the bot's ability to use application commands and invite it with the dashboard's **Bot einladen** button after setting the application ID.
-4. In your server, run `/alerts channel` in the channel where status notifications should appear.
-5. Add monitoring targets with `/website add` or from the dashboard.
+3. Under OAuth2 -> General, add the exact `DISCORD_REDIRECT_URI` value (for local testing: `http://localhost:3000/auth/callback`) to Redirects.
+4. Under Bot -> Privileged Gateway Intents, enable **Message Content Intent** and **Server Members Intent**.
+5. Start the app and use **Bot einladen** to add Snipz to your Discord server.
+6. In the dashboard, choose **Mit Discord anmelden**, select the server, and choose a text channel for alerts and moderation logs. You can also run `/alerts channel` in the desired channel.
+7. Add monitoring targets with `/website add` or from the dashboard. Targets are stored separately per server.
 
 ## Deployment
 
@@ -39,8 +41,8 @@ Deploy as a Node web service on a host that supports a continuously running proc
 
 ## Important notes
 
-- The dashboard API is protected by `DASHBOARD_TOKEN`; keep it private.
-- This starter stores monitoring targets and alert-channel configuration in local JSON files. Use persistent storage in production.
+- The dashboard uses Discord OAuth. `DASHBOARD_TOKEN` is only used by legacy shared-monitoring API endpoints; keep it private if enabled.
+- This starter stores monitoring targets, per-server settings, and alert-channel configuration in local JSON files. Use persistent storage in production.
 - Checks use HTTP(S) requests from the server. Some sites may block automated requests; a failed check does not always mean the site is down for every visitor.
 - Do not commit real Discord tokens or dashboard credentials.
 

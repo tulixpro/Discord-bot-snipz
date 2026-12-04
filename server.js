@@ -17,7 +17,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "data", "sites.json");
 const ALERT_FILE = path.join(__dirname, "data", "alerts.json");
-const SETTINGS_FILE = path.join(__dirname, "data", "settings.json");
 const GUILD_SETTINGS_FILE = path.join(__dirname, "data", "guild-settings.json");
 const CHECK_INTERVAL = Math.max(30, Number(process.env.CHECK_INTERVAL_SECONDS || 60)) * 1000;
 
@@ -35,14 +34,13 @@ function writeJson(file, value) {
 let sites = readJson(DATA_FILE, []);
 let alertChannels = readJson(ALERT_FILE, {});
 const defaultSettings = { antiSpam: true, antiLinks: false, antiInvites: true, antiCaps: false, antiRaid: true, antiCheatDiscord: true, logModeration: true };
-let settings = { ...defaultSettings, ...readJson(SETTINGS_FILE, {}) };
 let guildSettings = readJson(GUILD_SETTINGS_FILE, {});
 const sessions = new Map();
 const oauthStates = new Map();
 function getGuildSettings(guildId) { return { ...defaultSettings, ...(guildSettings[guildId] || {}) }; }
 function saveGuildSettings(guildId, value) { guildSettings[guildId] = { ...defaultSettings, ...value }; writeJson(GUILD_SETTINGS_FILE, guildSettings); }
 function parseCookies(req) { return Object.fromEntries(String(req.headers.cookie || "").split(";").map(v => v.trim().split("=")).filter(v => v.length === 2).map(([k,v]) => [k, decodeURIComponent(v)])); }
-function currentSession(req) { const id = parseCookies(req).snipz_session; return id ? sessions.get(id) : null; }
+function currentSession(req) { const id = parseCookies(req).snipz_session; const session = id ? sessions.get(id) : null; if (session && Date.now() - session.createdAt > 604800000) { sessions.delete(id); return null; } return session; }
 function requireLogin(req, res, next) { const session = currentSession(req); if (!session) return res.status(401).json({ error: "Bitte zuerst mit Discord anmelden." }); req.session = session; next(); }
 function canManageGuild(guild) { try { const p = BigInt(guild.permissions || "0"); return (p & 0x20n) === 0x20n || (p & 0x8n) === 0x8n; } catch { return false; } }
 function requireGuildAccess(req, res, next) { const guildId = req.params.guildId; const guild = (req.session.guilds || []).find(g => g.id === guildId && canManageGuild(g)); if (!guild) return res.status(403).json({ error: "Du brauchst auf diesem Discord-Server die Berechtigung „Server verwalten“." }); req.guild = guild; next(); }
@@ -79,7 +77,6 @@ async function reportDiscordCheatMessage(message) {
     .setTimestamp();
   await channel.send({ embeds: [embed] }).catch(() => {});
 }
-function saveSettings() { writeJson(SETTINGS_FILE, settings); }
 function getLogChannel(guildId) { return alertChannels[guildId]; }
 
 function cleanUrl(input) {

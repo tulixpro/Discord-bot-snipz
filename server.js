@@ -46,6 +46,7 @@ function canManageGuild(guild) { try { const p = BigInt(guild.permissions || "0"
 function requireGuildAccess(req, res, next) { const guildId = req.params.guildId; const guild = (req.session.guilds || []).find(g => g.id === guildId && canManageGuild(g)); if (!guild) return res.status(403).json({ error: "Du brauchst auf diesem Discord-Server die Berechtigung „Server verwalten“." }); req.guild = guild; next(); }
 const spamTracker = new Map();
 const cheatReportCooldown = new Map();
+const raidAlertCooldown = new Map();
 function detectDiscordCheatContent(content) {
   const text = String(content || "").toLowerCase();
   const patterns = [
@@ -250,7 +251,8 @@ async function startBot() {
     const joins = (spamTracker.get("joins:" + key) || []).filter(t => now - t < cfg.raidWindowSeconds * 1000);
     joins.push(now);
     spamTracker.set("joins:" + key, joins);
-    if (joins.length >= cfg.raidJoinLimit) {
+    if (joins.length >= cfg.raidJoinLimit && now - (raidAlertCooldown.get(key) || 0) > 60000) {
+      raidAlertCooldown.set(key, now);
       const channelId = getLogChannel(key);
       const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
       if (channel && channel.isTextBased()) {

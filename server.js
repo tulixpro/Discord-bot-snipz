@@ -40,10 +40,10 @@ const cheatReportCooldown = new Map();
 function detectDiscordCheatContent(content) {
   const text = String(content || "").toLowerCase();
   const patterns = [
-    /\\b(aimbot|wallhack|triggerbot|esp cheat|cheat menu)\\b.{0,50}\\b(download|free|undetected|buy|verkauf|kaufen)\\b/,
-    /\\b(free nitro generator|nitro generator|token grabber|discord token logger)\\b/,
-    /\\b(cheat|hack|mod menu)\\b.{0,45}\\b(discord\\.gg|discord\\.com\\/invite)\\b/,
-    /\\b(undetected|bypass)\\b.{0,40}\\b(cheat|hack|aimbot|wallhack)\\b/
+    /\b(aimbot|wallhack|triggerbot|esp cheat|cheat menu)\b.{0,50}\b(download|free|undetected|buy|verkauf|kaufen)\b/,
+    /\b(free nitro generator|nitro generator|token grabber|discord token logger)\b/,
+    /\b(cheat|hack|mod menu)\b.{0,45}\b(discord\.gg|discord\.com\/invite)\b/,
+    /\b(undetected|bypass)\b.{0,40}\b(cheat|hack|aimbot|wallhack)\b/
   ];
   return patterns.some(pattern => pattern.test(text));
 }

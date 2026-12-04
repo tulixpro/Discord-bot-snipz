@@ -10,7 +10,8 @@ const {
   Routes,
   SlashCommandBuilder,
   EmbedBuilder,
-  ChannelType
+  ChannelType,
+  PermissionFlagsBits
 } = require("discord.js");
 
 const app = express();
@@ -183,7 +184,8 @@ app.delete("/api/sites/:id", requireDashboard, (req, res) => {
 let client = null;
 async function sendAlert(site, previous, current) {
   if (!client || !client.isReady()) return;
-  for (const [guildId, channelId] of Object.entries(alertChannels)) {
+  const targets = site.guildId ? [[site.guildId, alertChannels[site.guildId]]] : Object.entries(alertChannels);
+  for (const [guildId, channelId] of targets) {
     try {
       const channel = await client.channels.fetch(channelId);
       if (!channel || !channel.isTextBased()) continue;
@@ -223,7 +225,7 @@ setInterval(() => checkAll().catch(console.error), CHECK_INTERVAL);
 const commands = [
   new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Latenz des Bots."),
   new SlashCommandBuilder().setName("help").setDescription("Zeigt alle Snipz-Monitor-Befehle."),
-  new SlashCommandBuilder().setName("website").setDescription("Verwalte überwachte Websites.")
+  new SlashCommandBuilder().setName("website").setDescription("Verwalte überwachte Websites.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s.setName("add").setDescription("Website zur Überwachung hinzufügen").addStringOption(o => o.setName("url").setDescription("Vollständige URL").setRequired(true)))
     .addSubcommand(s => s.setName("list").setDescription("Alle überwachten Websites anzeigen"))
     .addSubcommand(s => s.setName("remove").setDescription("Website aus der Überwachung entfernen").addStringOption(o => o.setName("id").setDescription("Website-ID").setRequired(true))),
@@ -231,9 +233,9 @@ const commands = [
     .addSubcommand(s => s.setName("channel").setDescription("Diesen Kanal für Statusmeldungen verwenden")),
   new SlashCommandBuilder().setName("security").setDescription("Zeigt den aktuellen Schutzstatus."),
   new SlashCommandBuilder().setName("cheat-report").setDescription("Meldet einen möglichen Cheat-Vorfall zur manuellen Prüfung.")
-    .addStringOption(o => o.setName("spieler").setDescription("Spielername oder Discord-Name").setRequired(true))
-    .addStringOption(o => o.setName("spiel").setDescription("Name des Spiels").setRequired(true))
-    .addStringOption(o => o.setName("hinweis").setDescription("Kurze sachliche Beschreibung").setRequired(true))
+    .addStringOption(o => o.setName("spieler").setDescription("Spielername oder Discord-Name").setMaxLength(100).setRequired(true))
+    .addStringOption(o => o.setName("spiel").setDescription("Name des Spiels").setMaxLength(100).setRequired(true))
+    .addStringOption(o => o.setName("hinweis").setDescription("Kurze sachliche Beschreibung").setMaxLength(900).setRequired(true))
 ].map(command => command.toJSON());
 
 async function startBot() {
@@ -300,7 +302,7 @@ async function startBot() {
         return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
       }
       if (interaction.commandName === "help") {
-        return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – möglichen Vorfall melden", ephemeral: true });
+        return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/website add|list|remove` – Website-Monitoring (Server-eigen)\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – möglichen Vorfall melden", ephemeral: true });
       }
       if (interaction.commandName === "security") {
         const cfg = getGuildSettings(interaction.guildId);
@@ -328,8 +330,8 @@ async function startBot() {
         const sub = interaction.options.getSubcommand();
         if (sub === "add") {
           const url = cleanUrl(interaction.options.getString("url", true));
-          if (sites.some(site => site.url === url)) return interaction.reply({ content: "Diese Website wird bereits überwacht.", ephemeral: true });
-          const site = { id: require("crypto").randomUUID().slice(0, 8), url, status: "pending", responseTime: null, lastChecked: null, uptimeChecks: 0, history: [] };
+          if (sites.some(site => site.guildId === interaction.guildId && site.url === url)) return interaction.reply({ content: "Diese Website wird auf diesem Server bereits überwacht.", ephemeral: true });
+          const site = { guildId: interaction.guildId, id: require("crypto").randomUUID().slice(0, 8), url, status: "pending", responseTime: null, lastChecked: null, uptimeChecks: 0, history: [] };
           sites.push(site); writeJson(DATA_FILE, sites); await checkSite(site);
           return interaction.reply({ content: `Website hinzugefügt: **${url}** (ID: ${site.id})`, ephemeral: true });
         }
@@ -339,7 +341,7 @@ async function startBot() {
         }
         if (sub === "remove") {
           const id = interaction.options.getString("id", true);
-          const count = sites.length; sites = sites.filter(s => s.id !== id); writeJson(DATA_FILE, sites);
+          const count = sites.length; sites = sites.filter(s => !(s.id === id && s.guildId === interaction.guildId)); writeJson(DATA_FILE, sites);
           return interaction.reply({ content: count === sites.length ? "ID nicht gefunden." : "Website wurde entfernt.", ephemeral: true });
         }
       }

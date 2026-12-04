@@ -336,10 +336,11 @@ async function startBot() {
           return interaction.reply({ content: `Website hinzugefügt: **${url}** (ID: ${site.id})`, ephemeral: true });
         }
         if (sub === "list") {
-          const text = sites.length ? sites.map(s => `• ${s.status === "online" ? "🟢" : s.status === "offline" ? "🔴" : "⚪"} **${s.url}** – ${s.status} (${s.id})`).join("\n") : "Noch keine Websites eingetragen.";
+          const ownSites = sites.filter(s => s.guildId === interaction.guildId);
+          const text = ownSites.length ? ownSites.map(s => `• ${s.status === "online" ? "🟢" : s.status === "offline" ? "🔴" : "⚪"} **${s.url}** – ${s.status} (${s.id})`).join("\n") : "Auf diesem Server werden noch keine Websites überwacht."; 
           return interaction.reply({ content: text.slice(0, 1900), ephemeral: true });
         }
-        if (sub === "remove") {
+              if (sub === "remove") {
           const id = interaction.options.getString("id", true);
           const count = sites.length; sites = sites.filter(s => !(s.id === id && s.guildId === interaction.guildId)); writeJson(DATA_FILE, sites);
           return interaction.reply({ content: count === sites.length ? "ID nicht gefunden." : "Website wurde entfernt.", ephemeral: true });

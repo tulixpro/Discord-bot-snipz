@@ -261,7 +261,9 @@ async function startBot() {
     if (!message.guild || message.author.bot || !message.member) return;
     const content = message.content || "";
     const member = message.member;
+    const settings = getGuildSettings(message.guild.id);
     let reason = "";
+    const settings = getGuildSettings(message.guild.id);
     if (settings.antiSpam) {
       const key = message.guild.id + ":" + message.author.id;
       const now = Date.now();

@@ -64,7 +64,7 @@ new SlashCommandBuilder().setName("grundstueck").setDescription("Grundstücksver
 .addSubcommand(s=>s.setName("liste").setDescription("Zeigt zugewiesene RP-Grundstücke.").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(false)))
 .addSubcommand(s=>s.setName("zuweisen").setDescription("Weist ein Grundstück zu (Team).").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(true)).addStringOption(o=>o.setName("lage").setDescription("Fiktive Lage/Bezeichnung").setMaxLength(80).setRequired(true)))
 );
-async function handle(i){{
+async function handle(i){
 const group=i.commandName;if(!["ausweis","fuehrerschein","konto","job","fahrzeug","rp","bauamt","dienst","gewerbe","grundstueck"].includes(group))return false;
 if(!i.guildId){await i.reply({content:"Nur auf einem Discord-Server verfügbar.",ephemeral:true});return true;}
 const g=data(i.guildId),uid=i.user.id,sub=i.options.getSubcommand(),target=i.options.getUser("mitglied")||i.user;

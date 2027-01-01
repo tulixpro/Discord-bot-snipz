@@ -42,7 +42,7 @@ new SlashCommandBuilder().setName("fahrzeug").setDescription("Fiktive RP-Fahrzeu
 new SlashCommandBuilder().setName("rp").setDescription("Roleplay-Profil.")
 .addSubcommand(s=>s.setName("start").setDescription("Erstellt dein RP-Konto mit Startguthaben."))
 .addSubcommand(s=>s.setName("profil").setDescription("Zeigt ein RP-Profil.").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(false)))
-].map(c=>c.toJSON());
+];
 async function handle(i){
 const group=i.commandName;if(!["ausweis","fuehrerschein","konto","job","fahrzeug","rp"].includes(group))return false;
 if(!i.guildId){await i.reply({content:"Nur auf einem Discord-Server verfügbar.",ephemeral:true});return true;}

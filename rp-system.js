@@ -10,6 +10,7 @@ function save(){const t=FILE+".tmp";fs.writeFileSync(t,JSON.stringify(store,null
 function data(id){if(!store[id])store[id]={citizens:{},wallets:{},jobs:{},vehicles:{}};const g=store[id];g.citizens||={};g.wallets||={};g.jobs||={};g.vehicles||={};return g;}
 function staff(i){return Boolean(i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)||i.memberPermissions?.has(PermissionFlagsBits.Administrator));}
 function money(n){return new Intl.NumberFormat("de-DE").format(n)+" €";}
+const START_BALANCE=Math.max(0,Math.min(1000000,Number(process.env.RP_START_BALANCE||500)));
 function clean(s){return String(s||"").replace(/[\r\n\t]/g," ").trim().slice(0,80);}
 const classes=["A","B","BE","C","CE","D"];
 const jobs=["Polizei","Rettungsdienst","Feuerwehr","Mechaniker","Taxi","Busfahrer","Händler"];
@@ -46,7 +47,7 @@ async function handle(i){
 const group=i.commandName;if(!["ausweis","fuehrerschein","konto","job","fahrzeug","rp"].includes(group))return false;
 if(!i.guildId){await i.reply({content:"Nur auf einem Discord-Server verfügbar.",ephemeral:true});return true;}
 const g=data(i.guildId),uid=i.user.id,sub=i.options.getSubcommand(),target=i.options.getUser("mitglied")||i.user;
-const citizen=id=>g.citizens[id];const wallet=id=>{if(!Number.isSafeInteger(g.wallets[id]))g.wallets[id]=500;return g.wallets[id];};
+const citizen=id=>g.citizens[id];const wallet=id=>{if(!Number.isSafeInteger(g.wallets[id]))g.wallets[id]=START_BALANCE;return g.wallets[id];};
 const reply=content=>i.reply({content,ephemeral:true});
 if(group==="rp"&&sub==="start"){wallet(uid);save();return reply("RP-Konto eröffnet. Startguthaben: **500 €**. Danach kannst du /ausweis erstellen nutzen.");}
 if(group==="rp"&&sub==="profil"){const c=citizen(target.id);return reply("**RP-Profil – "+target.username+"**\nAusweis: "+(c?(c.suspended?"GESPERRT":"Vorhanden"):"Nicht erstellt")+"\nBeruf: "+(g.jobs[target.id]||"Arbeitslos")+"\nKontostand: "+money(wallet(target.id))+"\nFahrzeuge: "+(g.vehicles[target.id]||[]).length);}

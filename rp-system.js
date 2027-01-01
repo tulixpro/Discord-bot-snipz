@@ -41,8 +41,7 @@ new SlashCommandBuilder().setName("fahrzeug").setDescription("Fiktive RP-Fahrzeu
 .addSubcommand(s=>s.setName("entfernen").setDescription("Entfernt ein eigenes RP-Fahrzeug.").addStringOption(o=>o.setName("kennzeichen").setDescription("Kennzeichen").setMaxLength(12).setRequired(true))),
 new SlashCommandBuilder().setName("rp").setDescription("Roleplay-Profil.")
 .addSubcommand(s=>s.setName("start").setDescription("Erstellt dein RP-Konto mit Startguthaben."))
-.addSubcommand(s=>s.setName("profil").setDescription("Zeigt ein RP-Profil.").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(false)))
-
+.addSubcommand(s=>s.setName("profil").setDescription("Zeigt ein RP-Profil.").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(false))),
 new SlashCommandBuilder().setName("bauamt").setDescription("Bauverwaltung und Genehmigungen im RP.")
 .addSubcommand(s=>s.setName("beantragen").setDescription("Stellt einen fiktiven Bauantrag.").addStringOption(o=>o.setName("grundstueck").setDescription("Grundstücksnummer").setMaxLength(30).setRequired(true)).addStringOption(o=>o.setName("vorhaben").setDescription("Was soll gebaut werden?").setMaxLength(120).setRequired(true)).addStringOption(o=>o.setName("beschreibung").setDescription("Details zum Bauvorhaben").setMaxLength(500).setRequired(true)))
 .addSubcommand(s=>s.setName("status").setDescription("Zeigt deine Bauanträge."))

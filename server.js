@@ -14,6 +14,8 @@ const {
   PermissionFlagsBits
 } = require("discord.js");
 
+const rpSystem = require("./rp-system");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "data", "sites.json");
@@ -284,6 +286,7 @@ const monitoringTimer = setInterval(async () => {
 monitoringTimer.unref?.();
 
 const commands = [
+  ...rpSystem.commands,
   new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Latenz des Bots."),
   new SlashCommandBuilder().setName("help").setDescription("Zeigt alle Snipz-Monitor-Befehle."),
   new SlashCommandBuilder().setName("website").setDescription("Verwalte überwachte Websites.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -377,6 +380,7 @@ async function startBot() {
   client.on("interactionCreate", async interaction => {
     if (!interaction.isChatInputCommand()) return;
     try {
+      if (await rpSystem.handle(interaction)) return;
       if (interaction.commandName === "ping") {
         return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
       }

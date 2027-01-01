@@ -49,7 +49,7 @@ if(!i.guildId){await i.reply({content:"Nur auf einem Discord-Server verfügbar."
 const g=data(i.guildId),uid=i.user.id,sub=i.options.getSubcommand(),target=i.options.getUser("mitglied")||i.user;
 const citizen=id=>g.citizens[id];const wallet=id=>{if(!Number.isSafeInteger(g.wallets[id]))g.wallets[id]=START_BALANCE;return g.wallets[id];};
 const reply=content=>i.reply({content,ephemeral:true});
-if(group==="rp"&&sub==="start"){wallet(uid);save();return reply("RP-Konto eröffnet. Startguthaben: **500 €**. Danach kannst du /ausweis erstellen nutzen.");}
+if(group==="rp"&&sub==="start"){wallet(uid);save();return reply("RP-Konto eröffnet. Startguthaben: **"+money(wallet(uid))+"**. Danach kannst du /ausweis erstellen nutzen.");}
 if(group==="rp"&&sub==="profil"){const c=citizen(target.id);return reply("**RP-Profil – "+target.username+"**\nAusweis: "+(c?(c.suspended?"GESPERRT":"Vorhanden"):"Nicht erstellt")+"\nBeruf: "+(g.jobs[target.id]||"Arbeitslos")+"\nKontostand: "+money(wallet(target.id))+"\nFahrzeuge: "+(g.vehicles[target.id]||[]).length);}
 if(group==="ausweis"){
 if(sub==="erstellen"){const first=clean(i.options.getString("vorname",true)),last=clean(i.options.getString("nachname",true)),birth=clean(i.options.getString("geburtsdatum",true)),city=clean(i.options.getString("wohnort",true));if(!/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(birth))return reply("Bitte ein fiktives Datum im Format TT.MM.JJJJ eingeben.");g.citizens[uid]={id:crypto.randomBytes(4).toString("hex").toUpperCase(),first,last,birth,city,createdAt:new Date().toISOString(),suspended:false,licenses:[],licenseRequests:[]};wallet(uid);save();return reply("**Fiktiver RP-Ausweis erstellt**\nName: "+first+" "+last+"\nGeburtsdatum: "+birth+"\nWohnort: "+city+"\nNummer: "+g.citizens[uid].id);}

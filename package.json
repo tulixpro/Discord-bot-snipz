@@ -1,14 +1,16 @@
 {
-  "name": "snipz-monitor",
+  "name": "tillbot-rp",
   "version": "1.0.0",
   "private": true,
-  "description": "Website monitoring dashboard and Discord bot",
+  "description": "TILLBOT RP Discord roleplay bot and setup dashboard",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "discord.js": "^14.19.3",
     "dotenv": "^16.4.7",

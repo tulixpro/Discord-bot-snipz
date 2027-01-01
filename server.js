@@ -385,7 +385,7 @@ async function startBot() {
         return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
       }
       if (interaction.commandName === "help") {
-        return interaction.reply({ content: "**Snipz – Befehle**\n`/ping` – Bot-Latenz\n`/serverinfo`, `/userinfo` – Server- und Mitgliederinfos\n`/clear` – Nachrichten löschen\n`/timeout`, `/untimeout` – Timeout verwalten\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – Vorfall zur Prüfung melden", ephemeral: true });
+        return interaction.reply({ content: "**TILLBOT RP – Befehle**\n`/rp start|profil`, `/ausweis erstellen|zeigen|sperren`, `/fuehrerschein beantragen|status|erteilen`, `/konto stand|ueberweisen|auszahlen`, `/job liste|annehmen|kuendigen`, `/fahrzeug registrieren|liste|entfernen`\n`/ping` – Bot-Latenz\n`/serverinfo`, `/userinfo` – Server- und Mitgliederinfos\n`/clear` – Nachrichten löschen\n`/timeout`, `/untimeout` – Timeout verwalten\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – Vorfall zur Prüfung melden", ephemeral: true });
       }
       if (interaction.commandName === "serverinfo") {
         const guild = interaction.guild;

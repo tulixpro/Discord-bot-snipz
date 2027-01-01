@@ -288,7 +288,7 @@ monitoringTimer.unref?.();
 const commands = [
   ...rpSystem.commands,
   new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Latenz des Bots."),
-  new SlashCommandBuilder().setName("help").setDescription("Zeigt alle Snipz-Monitor-Befehle."),
+  new SlashCommandBuilder().setName("help").setDescription("Zeigt alle TILLBOT-RP-Befehle."),
   new SlashCommandBuilder().setName("website").setDescription("Verwalte überwachte Websites.").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s.setName("add").setDescription("Website zur Überwachung hinzufügen").addStringOption(o => o.setName("url").setDescription("Vollständige URL").setRequired(true)))
     .addSubcommand(s => s.setName("list").setDescription("Alle überwachten Websites anzeigen"))
@@ -385,7 +385,7 @@ async function startBot() {
         return interaction.reply({ content: `Pong! ${client.ws.ping} ms`, ephemeral: true });
       }
       if (interaction.commandName === "help") {
-        return interaction.reply({ content: "**TILLBOT RP – Befehle**\n`/rp start|profil`, `/ausweis erstellen|zeigen|sperren`, `/fuehrerschein beantragen|status|erteilen`, `/konto stand|ueberweisen|auszahlen`, `/job liste|annehmen|kuendigen`, `/fahrzeug registrieren|liste|entfernen`\n`/ping` – Bot-Latenz\n`/serverinfo`, `/userinfo` – Server- und Mitgliederinfos\n`/clear` – Nachrichten löschen\n`/timeout`, `/untimeout` – Timeout verwalten\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – Vorfall zur Prüfung melden", ephemeral: true });
+        return interaction.reply({ content: "**TILLBOT RP – Befehle**\n`/rp start|profil`, `/ausweis erstellen|zeigen|sperren`, `/fuehrerschein beantragen|status|erteilen`, `/konto stand|ueberweisen|auszahlen`, `/job liste|annehmen|kuendigen`, `/fahrzeug registrieren|liste|entfernen`\n`/bauamt beantragen|status|liste|entscheiden` – Bauanträge\n`/dienst antreten|abmelden|nummer|liste` – Dienstnummern\n`/gewerbe beantragen|status|liste|entscheiden` – Gewerbeamt\n`/grundstueck beantragen|liste|zuweisen` – Grundstücke\n`/ping` – Bot-Latenz\n`/serverinfo`, `/userinfo` – Server- und Mitgliederinfos\n`/clear` – Nachrichten löschen\n`/timeout`, `/untimeout` – Timeout verwalten\n`/website add|list|remove` – Website-Monitoring\n`/alerts channel` – Alert-/Log-Kanal setzen\n`/security` – Schutzstatus\n`/cheat-report` – Vorfall zur Prüfung melden", ephemeral: true });
       }
       if (interaction.commandName === "serverinfo") {
         const guild = interaction.guild;

@@ -42,6 +42,8 @@ new SlashCommandBuilder().setName("fahrzeug").setDescription("Fiktive RP-Fahrzeu
 new SlashCommandBuilder().setName("rp").setDescription("Roleplay-Profil.")
 .addSubcommand(s=>s.setName("start").setDescription("Erstellt dein RP-Konto mit Startguthaben."))
 .addSubcommand(s=>s.setName("profil").setDescription("Zeigt ein RP-Profil.").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(false))),
+];
+commands.push(
 new SlashCommandBuilder().setName("bauamt").setDescription("Bauverwaltung und Genehmigungen im RP.")
 .addSubcommand(s=>s.setName("beantragen").setDescription("Stellt einen fiktiven Bauantrag.").addStringOption(o=>o.setName("grundstueck").setDescription("Grundstücksnummer").setMaxLength(30).setRequired(true)).addStringOption(o=>o.setName("vorhaben").setDescription("Was soll gebaut werden?").setMaxLength(120).setRequired(true)).addStringOption(o=>o.setName("beschreibung").setDescription("Details zum Bauvorhaben").setMaxLength(500).setRequired(true)))
 .addSubcommand(s=>s.setName("status").setDescription("Zeigt deine Bauanträge."))
@@ -61,9 +63,9 @@ new SlashCommandBuilder().setName("grundstueck").setDescription("Grundstücksver
 .addSubcommand(s=>s.setName("beantragen").setDescription("Beantragt ein Grundstück.").addStringOption(o=>o.setName("lage").setDescription("Fiktive Lage/Bezeichnung").setMaxLength(80).setRequired(true)))
 .addSubcommand(s=>s.setName("liste").setDescription("Zeigt zugewiesene RP-Grundstücke.").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(false)))
 .addSubcommand(s=>s.setName("zuweisen").setDescription("Weist ein Grundstück zu (Team).").addUserOption(o=>o.setName("mitglied").setDescription("Mitglied").setRequired(true)).addStringOption(o=>o.setName("lage").setDescription("Fiktive Lage/Bezeichnung").setMaxLength(80).setRequired(true)))
-];
-async function handle(i){
-const group=i.commandName;if(!["ausweis","fuehrerschein","konto","job","fahrzeug","rp"].includes(group))return false;
+);
+async function handle(i){{
+const group=i.commandName;if(!["ausweis","fuehrerschein","konto","job","fahrzeug","rp","bauamt","dienst","gewerbe","grundstueck"].includes(group))return false;
 if(!i.guildId){await i.reply({content:"Nur auf einem Discord-Server verfügbar.",ephemeral:true});return true;}
 const g=data(i.guildId),uid=i.user.id,sub=i.options.getSubcommand(),target=i.options.getUser("mitglied")||i.user;
 const citizen=id=>g.citizens[id];const wallet=id=>{if(!Number.isSafeInteger(g.wallets[id]))g.wallets[id]=START_BALANCE;return g.wallets[id];};
